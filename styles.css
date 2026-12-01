@@ -1,0 +1,122 @@
+/* Local styles for Follow the Chain. No external fonts or networks. */
+:root {
+  --bg: #101114;
+  --fg: #edeee8;
+  --muted: #c3c5b8;
+  --line: #3a3c36;
+  --link: #c9d4ff;
+  --link-hover: #ffffff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.55;
+}
+
+a {
+  color: var(--link);
+  text-decoration: underline;
+}
+
+a:hover,
+a:focus-visible {
+  color: var(--link-hover);
+}
+
+a:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+.wrap {
+  width: min(42rem, 100%);
+  margin-left: auto;
+  margin-right: auto;
+  padding: 1.25rem 1rem 0;
+}
+
+header.wrap {
+  padding-top: 1.5rem;
+}
+
+footer.wrap {
+  padding-top: 0;
+  padding-bottom: 3rem;
+}
+
+h1 {
+  margin: 0 0 0.35rem;
+  font-size: 1.75rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+}
+
+h2 {
+  margin: 1.75rem 0 0.7rem;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+.byline {
+  margin: 0 0 1.5rem;
+  color: var(--muted);
+}
+
+.thesis {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+}
+
+ol,
+ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.3rem;
+}
+
+li {
+  margin: 0.28rem 0;
+}
+
+.machine {
+  margin-top: 2.25rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.25rem;
+}
+
+.machine ul {
+  list-style: none;
+  padding-left: 0;
+}
+
+@media (min-width: 720px) {
+  header.wrap {
+    padding-top: 2.75rem;
+  }
+
+  .wrap {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+
+  h1 {
+    font-size: 2.1rem;
+  }
+
+  .thesis {
+    font-size: 1.25rem;
+  }
+}

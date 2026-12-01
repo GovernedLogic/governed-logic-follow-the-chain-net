@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://followthechain.net/</loc>
+  </url>
+  <url>
+    <loc>https://followthechain.net/llms.txt</loc>
+  </url>
+  <url>
+    <loc>https://followthechain.net/schema.jsonld</loc>
+  </url>
+  <url>
+    <loc>https://followthechain.net/context.jsonld</loc>
+  </url>
+  <url>
+    <loc>https://followthechain.net/defects.json</loc>
+  </url>
+  <url>
+    <loc>https://followthechain.net/defects.schema.json</loc>
+  </url>
+  <url>
+    <loc>https://followthechain.net/styles.css</loc>
+  </url>
+  <url>
+    <loc>https://followthechain.net/robots.txt</loc>
+  </url>
+</urlset>
