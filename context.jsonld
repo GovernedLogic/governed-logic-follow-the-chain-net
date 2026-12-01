@@ -1,0 +1,32 @@
+{
+  "@context": {
+    "schema": "https://schema.org/",
+    "ftc": "https://followthechain.net/vocab#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "name": "schema:name",
+    "author": "schema:author",
+    "Person": "schema:Person",
+    "chain_order": {
+      "@id": "ftc:chainOrder",
+      "@container": "@list"
+    },
+    "statements": {
+      "@id": "ftc:statements",
+      "@container": "@list"
+    },
+    "subject": "ftc:subject",
+    "predicate": {
+      "@id": "ftc:predicate",
+      "@type": "@vocab"
+    },
+    "object": "ftc:object",
+    "grounding_link": {
+      "@id": "ftc:groundingLink",
+      "@type": "@id"
+    },
+    "adjudication_status": "ftc:adjudicationStatus",
+    "grounds": "ftc:grounds",
+    "entails": "ftc:entails",
+    "is-identical-to": "ftc:isIdenticalTo"
+  }
+}
