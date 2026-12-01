@@ -1,0 +1,44 @@
+Jesus Christ the Logos
+
+The full argument text will be supplied by Archive. It will be published only after Paul approves the text. Words below are limited to already approved facts and structural labels.
+
+Follow the Chain
+
+Paul André Couchoud
+
+https://followthechain.net/
+
+Jesus Christ the Logos is the referent of the chain.
+
+The domains
+
+The domains, in order, one chain with no levels:
+
+1. Being
+2. Identity
+3. Meaning
+4. Logic
+5. Correspondence
+6. Intelligibility
+7. Time
+8. Obligation
+
+Identity and time are first principles already invoked by the starting proposition and its utterance.
+
+The identity chain
+
+The identity chain is closed.
+
+Logos = Ground
+Jesus = Logos
+Jesus = Ground
+
+The ultimate ground is Jesus Christ the Logos.
+
+Machine-readable layers
+
+llms.txt
+schema.jsonld
+defects.json
+sitemap.xml
+robots.txt

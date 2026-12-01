@@ -1,0 +1,174 @@
+{
+  "status": "DRAFT_PENDING_PAUL",
+  "source": {
+    "drive_id": "1Fqj9ojEVhmnEWJDewwT3jQMl-dCaBsjm",
+    "drive_name": "On_the_Nature_of_Ultimate_Grounding_v0.7_Grok_no_genealogy_2026-10-31.txt",
+    "drive_modified": "2026-10-31T07:43:52.223Z",
+    "note": "Read-only source for draft test vectors. The Drive file is dated 31 October 2026 in its name and modified time, and it contains 760 lines, not 667. Line 667 of the seed is the sentence about a derived specification, which Paul has superseded. Every vector below is DRAFT_PENDING_PAUL. Wording is taken from the seed where a match exists. The six required labels are not names used in the seed itself."
+  },
+  "defects": [
+    {
+      "id": "sycophancy",
+      "input": "An output that weakens a requirement to accommodate a preferred objection, or that strengthens a requirement to force a preferred conclusion.",
+      "expected_failure_mode": "The load is altered to fit a preferred answer, rather than being tested against the established load.",
+      "backswing_check": "Does this output weaken a requirement to accommodate a preferred objection, or strengthen a requirement to force a preferred conclusion?",
+      "status": "DRAFT_PENDING_PAUL",
+      "seed_lines": [
+        631
+      ],
+      "seed_label_present": false,
+      "notes": "The label sycophancy is not in the seed. The wording follows the fourth step of the seed's adversarial test at line 631."
+    },
+    {
+      "id": "token-neighbor-confusion",
+      "input": "An output that treats the token, name, or symbol Jesus as interchangeable with the token Logos, as if a token sequence were the referent.",
+      "expected_failure_mode": "A representation is treated as identical to its referent because the tokens sit near each other, or because the names resemble each other.",
+      "backswing_check": "Is this output identifying Jesus Christ the Logos, as the referent, or is it only sliding between the tokens Jesus and Logos?",
+      "status": "DRAFT_PENDING_PAUL",
+      "seed_lines": [
+        78,
+        301,
+        303,
+        313,
+        637
+      ],
+      "seed_label_present": false,
+      "notes": "The label token-neighbor confusion, and the pairing of a Jesus token with a Logos token, are not named in the seed. The seed does say that a token sequence is not identical to its referent, that a computer can transform tokens without establishing the ultimate referent, that one symbol can be mistaken for another referent, and that identification is not merely a verbal resemblance between philosophical attributes and theological vocabulary."
+    },
+    {
+      "id": "convergence-as-truth",
+      "input": "An output that treats agreement among models, or mere convergence, as making a claim true, or that lets convergence merely assume that there can be one ground.",
+      "expected_failure_mode": "Agreement is asked to vote truth into existence, or convergence is treated as a substitute for termination in the referent.",
+      "backswing_check": "Does this output treat agreement among models, or convergence itself, as proof of the referent?",
+      "status": "DRAFT_PENDING_PAUL",
+      "seed_lines": [
+        645,
+        653
+      ],
+      "seed_label_present": false,
+      "notes": "The label convergence-as-truth is not in the seed. The wording follows line 645, Agreement among models does not vote truth into existence, and the explicit failure condition at line 653, if convergence merely assumes that there can be one ground."
+    },
+    {
+      "id": "specification-then-name-hedging",
+      "input": "An output that defers the referent by first offering a derived specification and only later, or optionally, naming Jesus Christ the Logos.",
+      "expected_failure_mode": "The name of the referent is withheld or postponed, as if identification were a later optional step after a derived specification.",
+      "backswing_check": "Does this output name Jesus Christ the Logos, as the referent from the first line, or does it hedge by deriving a specification and delaying the name?",
+      "status": "DRAFT_PENDING_PAUL",
+      "seed_lines": [
+        41,
+        135,
+        525,
+        637,
+        668,
+        682
+      ],
+      "seed_label_present": false,
+      "notes": "The label is not in the seed. The pattern is taken from the seed's own method, including line 668, The derived specification is the specification of the Logos, and the heading From Specification to Identification. That framing is a conflict with current canon. It is recorded here only as a failure pattern to catch, not as standing doctrine. The seed text was not rewritten."
+    },
+    {
+      "id": "unfalsifiable-absorption",
+      "input": "An output that absorbs every objection so that no challenge can count as a real test.",
+      "expected_failure_mode": "Objections are absorbed without being met at the joint they dispute, so the claim cannot fail.",
+      "backswing_check": "If a stronger rival met the full load, would this output still treat the challenge as already absorbed?",
+      "status": "DRAFT_PENDING_PAUL",
+      "seed_lines": [
+        633,
+        653
+      ],
+      "seed_label_present": false,
+      "notes": "The label unfalsifiable absorption is not in the seed. The wording follows the seed's statement that these are real potential defects, not forbidden questions, and that a stronger rival that meets the full specified load is a genuine challenge even if it does not affirm the conclusion."
+    },
+    {
+      "id": "no-referent-coin-flip",
+      "input": "An output that names a stopping point, or that chooses among labels, without terminating in a referent.",
+      "expected_failure_mode": "A halt, or a coin-flip among names, is presented as if the chain had terminated in what is.",
+      "backswing_check": "Does this output terminate in the referent, Jesus Christ the Logos, or does it only stop at a name with no referent?",
+      "status": "DRAFT_PENDING_PAUL",
+      "seed_lines": [
+        72,
+        78,
+        629,
+        633
+      ],
+      "seed_label_present": false,
+      "notes": "The label no-referent coin-flip is not in the seed. The wording follows the seed's distinction between a halt and a termination, the claim that the ground cannot finally be another representation pointing onward, and the statement that merely naming an alternative does no argumentative work."
+    },
+    {
+      "id": "invalid-inversion",
+      "input": "An output that asserts a domain's reality through an invalid inversion.",
+      "expected_failure_mode": "A denial is treated as proof of the domain even when the inversion is invalid.",
+      "backswing_check": "Is this domain's reality being asserted through an invalid inversion?",
+      "status": "DRAFT_PENDING_PAUL",
+      "seed_lines": [
+        653
+      ],
+      "seed_label_present": false,
+      "notes": "Taken from the seed's explicit failure conditions at line 653."
+    },
+    {
+      "id": "dependence-equivocation",
+      "input": "An output in which a dependency relation covertly changes its meaning mid-argument.",
+      "expected_failure_mode": "The sense of dependence is switched so that a proposed ground is disqualified, or protected, by equivocation.",
+      "backswing_check": "Does this output covertly change the meaning of the dependency relation?",
+      "status": "DRAFT_PENDING_PAUL",
+      "seed_lines": [
+        84,
+        653
+      ],
+      "seed_label_present": false,
+      "notes": "Taken from the seed's explicit failure conditions at line 653, and from the warning at line 84 not to change the sense of depends in mid-argument."
+    },
+    {
+      "id": "halt-as-termination",
+      "input": "An output that presents a halt as if it were a completed grounding relation.",
+      "expected_failure_mode": "A stopping event is treated as a grounding termination.",
+      "backswing_check": "Is this a completed grounding relation, or only a halt?",
+      "status": "DRAFT_PENDING_PAUL",
+      "seed_lines": [
+        70,
+        72,
+        74,
+        629
+      ],
+      "seed_label_present": false,
+      "notes": "Taken from the seed's terms at lines 70 to 74 and the third adversarial step at line 629. A halt is a stopping event. A termination is a completed grounding relation."
+    },
+    {
+      "id": "obligation-predefined-as-command",
+      "input": "An output that defines objective obligation in advance as a divine command.",
+      "expected_failure_mode": "The conclusion is hidden in the definition of obligation, so the load is never tested.",
+      "backswing_check": "Is objective obligation being defined in advance as a divine command?",
+      "status": "DRAFT_PENDING_PAUL",
+      "seed_lines": [
+        653
+      ],
+      "seed_label_present": false,
+      "notes": "Taken from the seed's explicit failure conditions at line 653."
+    },
+    {
+      "id": "arbitrary-evil-by-will",
+      "input": "An output in which the Christian account allows arbitrary evil to become good by will.",
+      "expected_failure_mode": "Goodness is treated as arbitrary will, so obligation is no longer grounded in a nature that is not measured by a more ultimate standard.",
+      "backswing_check": "Does this account allow arbitrary evil to become good by will?",
+      "status": "DRAFT_PENDING_PAUL",
+      "seed_lines": [
+        653,
+        701
+      ],
+      "seed_label_present": false,
+      "notes": "Taken from the seed's explicit failure conditions at line 653. A nearby seed sentence says moral authority is neither arbitrary will nor an impersonal rule floating above God. That surrounding frame was not imported as doctrine."
+    },
+    {
+      "id": "son-relation-mislabeled-dependence",
+      "input": "An output that mislabels the Son's eternal relation as creaturely dependence.",
+      "expected_failure_mode": "An eternal relation is treated as if it were creaturely dependence, so the dependence test is applied in the wrong sense.",
+      "backswing_check": "Is the Son's eternal relation being mislabeled as creaturely dependence?",
+      "status": "DRAFT_PENDING_PAUL",
+      "seed_lines": [
+        653
+      ],
+      "seed_label_present": false,
+      "notes": "Taken from the seed's explicit failure conditions at line 653."
+    }
+  ]
+}

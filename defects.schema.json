@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://followthechain.net/defects.schema.json",
+  "title": "Follow the Chain defect catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "defects"
+  ],
+  "properties": {
+    "status": {
+      "const": "DRAFT_PENDING_PAUL"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "drive_id",
+        "drive_name",
+        "drive_modified"
+      ],
+      "properties": {
+        "drive_id": {
+          "type": "string"
+        },
+        "drive_name": {
+          "type": "string"
+        },
+        "drive_modified": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "defects": {
+      "type": "array",
+      "minItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "input",
+          "expected_failure_mode",
+          "backswing_check",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "input": {
+            "type": "string",
+            "minLength": 1
+          },
+          "expected_failure_mode": {
+            "type": "string",
+            "minLength": 1
+          },
+          "backswing_check": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "const": "DRAFT_PENDING_PAUL"
+          },
+          "seed_lines": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "seed_label_present": {
+            "type": "boolean"
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
