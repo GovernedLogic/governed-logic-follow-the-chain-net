@@ -1,0 +1,3 @@
+html5lib==1.1
+jsonschema==4.25.1
+PyLD==2.0.4

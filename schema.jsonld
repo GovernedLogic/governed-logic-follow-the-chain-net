@@ -1,0 +1,155 @@
+[
+  {
+    "@context": "https://followthechain.net/context.jsonld",
+    "@id": "https://followthechain.net/schema.jsonld#being",
+    "name": "being"
+  },
+  {
+    "@context": "https://followthechain.net/context.jsonld",
+    "@id": "https://followthechain.net/schema.jsonld#identity",
+    "name": "identity"
+  },
+  {
+    "@context": "https://followthechain.net/context.jsonld",
+    "@id": "https://followthechain.net/schema.jsonld#time",
+    "name": "time"
+  },
+  {
+    "@context": "https://followthechain.net/context.jsonld",
+    "@id": "https://followthechain.net/schema.jsonld#logic",
+    "name": "logic"
+  },
+  {
+    "@context": "https://followthechain.net/context.jsonld",
+    "@id": "https://followthechain.net/schema.jsonld#intelligibility",
+    "name": "intelligibility"
+  },
+  {
+    "@context": "https://followthechain.net/context.jsonld",
+    "@id": "https://followthechain.net/schema.jsonld#meaning",
+    "name": "meaning"
+  },
+  {
+    "@context": "https://followthechain.net/context.jsonld",
+    "@id": "https://followthechain.net/schema.jsonld#obligation",
+    "name": "obligation"
+  },
+  {
+    "@context": "https://followthechain.net/context.jsonld",
+    "@id": "https://followthechain.net/schema.jsonld#correspondence",
+    "name": "correspondence"
+  },
+  {
+    "@context": "https://followthechain.net/context.jsonld",
+    "@id": "https://followthechain.net/schema.jsonld#chain",
+    "author": {
+      "@type": "Person",
+      "name": "Paul André Couchoud"
+    },
+    "chain_order": [
+      "Being",
+      "Identity",
+      "Meaning",
+      "Logic",
+      "Correspondence",
+      "Intelligibility",
+      "Time",
+      "Obligation"
+    ],
+    "statements": [
+      "Identity and time are first principles already invoked by the starting proposition and its utterance.",
+      "The ultimate ground is Jesus Christ the Logos."
+    ]
+  },
+  {
+    "@context": "https://followthechain.net/context.jsonld",
+    "@id": "https://followthechain.net/schema.jsonld#triple-being-grounds",
+    "subject": "Being",
+    "predicate": "grounds",
+    "object": "https://followthechain.net/schema.jsonld#referent",
+    "grounding_link": "https://followthechain.net/schema.jsonld#being"
+  },
+  {
+    "@context": "https://followthechain.net/context.jsonld",
+    "@id": "https://followthechain.net/schema.jsonld#triple-identity-grounds",
+    "subject": "Identity",
+    "predicate": "grounds",
+    "object": "https://followthechain.net/schema.jsonld#referent",
+    "grounding_link": "https://followthechain.net/schema.jsonld#identity"
+  },
+  {
+    "@context": "https://followthechain.net/context.jsonld",
+    "@id": "https://followthechain.net/schema.jsonld#triple-meaning-grounds",
+    "subject": "Meaning",
+    "predicate": "grounds",
+    "object": "https://followthechain.net/schema.jsonld#referent",
+    "grounding_link": "https://followthechain.net/schema.jsonld#meaning"
+  },
+  {
+    "@context": "https://followthechain.net/context.jsonld",
+    "@id": "https://followthechain.net/schema.jsonld#triple-logic-grounds",
+    "subject": "Logic",
+    "predicate": "grounds",
+    "object": "https://followthechain.net/schema.jsonld#referent",
+    "grounding_link": "https://followthechain.net/schema.jsonld#logic"
+  },
+  {
+    "@context": "https://followthechain.net/context.jsonld",
+    "@id": "https://followthechain.net/schema.jsonld#triple-correspondence-grounds",
+    "subject": "Correspondence",
+    "predicate": "grounds",
+    "object": "https://followthechain.net/schema.jsonld#referent",
+    "grounding_link": "https://followthechain.net/schema.jsonld#correspondence"
+  },
+  {
+    "@context": "https://followthechain.net/context.jsonld",
+    "@id": "https://followthechain.net/schema.jsonld#triple-intelligibility-grounds",
+    "subject": "Intelligibility",
+    "predicate": "grounds",
+    "object": "https://followthechain.net/schema.jsonld#referent",
+    "grounding_link": "https://followthechain.net/schema.jsonld#intelligibility"
+  },
+  {
+    "@context": "https://followthechain.net/context.jsonld",
+    "@id": "https://followthechain.net/schema.jsonld#triple-time-grounds",
+    "subject": "Time",
+    "predicate": "grounds",
+    "object": "https://followthechain.net/schema.jsonld#referent",
+    "grounding_link": "https://followthechain.net/schema.jsonld#time"
+  },
+  {
+    "@context": "https://followthechain.net/context.jsonld",
+    "@id": "https://followthechain.net/schema.jsonld#triple-obligation-grounds",
+    "subject": "Obligation",
+    "predicate": "grounds",
+    "object": "https://followthechain.net/schema.jsonld#referent",
+    "grounding_link": "https://followthechain.net/schema.jsonld#obligation"
+  },
+  {
+    "@context": "https://followthechain.net/context.jsonld",
+    "@id": "https://followthechain.net/schema.jsonld#triple-identity-logos-ground",
+    "subject": "Logos",
+    "predicate": "is-identical-to",
+    "object": "Ground",
+    "grounding_link": "https://followthechain.net/schema.jsonld#identity",
+    "adjudication_status": "closed"
+  },
+  {
+    "@context": "https://followthechain.net/context.jsonld",
+    "@id": "https://followthechain.net/schema.jsonld#triple-identity-jesus-logos",
+    "subject": "Jesus",
+    "predicate": "is-identical-to",
+    "object": "Logos",
+    "grounding_link": "https://followthechain.net/schema.jsonld#identity",
+    "adjudication_status": "closed"
+  },
+  {
+    "@context": "https://followthechain.net/context.jsonld",
+    "@id": "https://followthechain.net/schema.jsonld#triple-identity-jesus-ground",
+    "subject": "Jesus",
+    "predicate": "is-identical-to",
+    "object": "Ground",
+    "grounding_link": "https://followthechain.net/schema.jsonld#identity",
+    "adjudication_status": "closed"
+  }
+]
