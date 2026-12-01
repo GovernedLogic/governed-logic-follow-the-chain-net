@@ -561,6 +561,19 @@ def check_html() -> None:
         "Jesus = Ground",
         "The ultimate ground is Jesus Christ the Logos.",
         "Identity and time are first principles already invoked by the starting proposition and its utterance.",
+        "Axiom one: all things hold together in him (Jesus Christ the Logos).",
+        "Axiom two: he is the truth.",
+        "Definition: a domain is real only if it is entailed by those two.",
+        "whatever holds together is.",
+        "what holds together is not what it is not.",
+        "holding together is not instantaneous.",
+        "held together things are sayable.",
+        "the Logos is the law of non-contradiction with a name.",
+        "what is said by him signifies.",
+        "what he says matches what is.",
+        "the one who holds can be owed.",
+        "Eight derived, zero added.",
+        "Theorem: no domain can be denied without employing the domain denied, each denial re-derives all eight, so the axioms are presuppositionally necessary, and the system is either Christ or it is Glorp, and Glorp entails nothing.",
     ]:
         if chunk not in llms or chunk not in visible:
             missing_visible.append(chunk)
