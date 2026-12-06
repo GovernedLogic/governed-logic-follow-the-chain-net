@@ -247,6 +247,29 @@ def check_sitemap() -> None:
             fail(f"sitemap URL does not resolve in the repo: {loc}")
 
 
+def check_llms_canon_facts(llms: str) -> None:
+    # Paul option A, Dec 6 2026: require the eight domains in canon order and
+    # that the ground is named Jesus Christ the Logos. Do not use isolated
+    # first-word order, because "Logic" occurs earlier in "Governed Logic".
+    # A listing in canon order (as on line 24 of the approved file) counts.
+    sep = r",\s*(?:and\s+)?"
+    listing = r"\b" + sep.join(re.escape(name) for name in CANON_ORDER) + r"\b"
+    if re.search(listing, llms) is None:
+        fail(
+            "llms.txt must name the eight domains in canonical order "
+            "(Being, Identity, Meaning, Logic, Correspondence, "
+            "Intelligibility, Time, Obligation)"
+        )
+    else:
+        ok("llms.txt names the eight domains in canonical order")
+    if "The ultimate ground is Jesus Christ the Logos." in llms or (
+        LOGOS_NAME in llms and re.search(r"\bground is Jesus Christ the Logos\b", llms)
+    ):
+        ok("llms.txt names the ground as Jesus Christ the Logos")
+    else:
+        fail("llms.txt must name the ground as Jesus Christ the Logos")
+
+
 def check_llms() -> None:
     raw = (ROOT / "llms.txt").read_bytes()
     try:
@@ -258,11 +281,21 @@ def check_llms() -> None:
         fail("llms.txt is empty")
         return
     ok("llms.txt is non-empty well-formed UTF-8")
-    issues = copy_rule_issues(text)
-    if issues:
-        fail("llms.txt fails copy rules: " + "; ".join(issues))
-    else:
-        ok("llms.txt passes the copy rules")
+    # Paul option A, Dec 6 2026: do not apply page copy rules to llms.txt.
+    # Keep the Truth-as-domain and six-domains checks that already ran here
+    # through copy_rule_issues(). Do not add new copy rules.
+    six_domains = "six domains" in text or "Six domains" in text
+    truth_as_domain = bool(
+        re.search(r"\bdomain(?:s)?\b[^\n.]{0,40}\bTruth\b", text)
+        or re.search(r"\bTruth\b[^\n.]{0,40}\bas a domain\b", text)
+        or re.search(r"(?m)^\s*\d+\.\s*Truth\s*$", text)
+    )
+    if six_domains:
+        fail("llms.txt contains banned phrase 'six domains'")
+    if truth_as_domain:
+        fail("llms.txt names Truth as a domain")
+    if not six_domains and not truth_as_domain:
+        ok("llms.txt does not name Truth as a domain or say six domains")
 
 
 def predicate_name(value: object) -> str:
@@ -538,49 +571,11 @@ def check_html() -> None:
             else:
                 ok("inline JSON-LD matches schema.jsonld")
 
-    llms = load_text(ROOT / "llms.txt")
     visible = visible_text(index)
-    # Every visible word sequence from the page should appear in llms.txt.
-    missing_visible = []
-    for chunk in [
-        "Follow the Chain",
-        "Paul André Couchoud",
-        "Jesus Christ the Logos is the referent of the chain.",
-        "The domains, in order, one chain with no levels:",
-        "Being",
-        "Identity",
-        "Meaning",
-        "Logic",
-        "Correspondence",
-        "Intelligibility",
-        "Time",
-        "Obligation",
-        "The identity chain is closed.",
-        "Logos = Ground",
-        "Jesus = Logos",
-        "Jesus = Ground",
-        "The ultimate ground is Jesus Christ the Logos.",
-        "Identity and time are first principles already invoked by the starting proposition and its utterance.",
-        "Axiom one: all things hold together in him (Jesus Christ the Logos).",
-        "Axiom two: he is the truth.",
-        "Definition: a domain is real only if it is entailed by those two.",
-        "whatever holds together is.",
-        "what holds together is not what it is not.",
-        "holding together is not instantaneous.",
-        "held together things are sayable.",
-        "the Logos is the law of non-contradiction with a name.",
-        "what is said by him signifies.",
-        "what he says matches what is.",
-        "the one who holds can be owed.",
-        "Eight derived, zero added.",
-        "Theorem: no domain can be denied without employing the domain denied, each denial re-derives all eight, so the axioms are presuppositionally necessary, and the system is either Christ or it is Glorp, and Glorp entails nothing.",
-    ]:
-        if chunk not in llms or chunk not in visible:
-            missing_visible.append(chunk)
-    if missing_visible:
-        fail("index.html visible text does not match llms.txt for: " + ", ".join(missing_visible))
-    else:
-        ok("index.html visible thesis, domains, and identity chain match llms.txt")
+    # Paul option A, Dec 6 2026: replace exact-chunk page/llms parity with a
+    # canon-facts check on llms.txt only. Page copy rules and page vs JSON-LD
+    # parity stay unchanged.
+    check_llms_canon_facts(load_text(ROOT / "llms.txt"))
 
     issues = copy_rule_issues(visible)
     if issues:
@@ -635,16 +630,8 @@ def check_accessibility() -> None:
 
 
 def check_naming_and_meta() -> None:
-    llms = load_text(ROOT / "llms.txt")
-    first = ""
-    for line in llms.splitlines():
-        if line.strip():
-            first = line.strip()
-            break
-    if LOGOS_NAME not in first or COMMA_FORM in first or "," in first:
-        fail(f"llms.txt first line must name {LOGOS_NAME} with no comma: {first!r}")
-    else:
-        ok("llms.txt first line names Jesus Christ the Logos")
+    # Paul option A, Dec 6 2026: drop the llms.txt first-line naming rule.
+    # Leave every page naming rule untouched.
     html = load_text(ROOT / "index.html")
     title_m = re.search(r"<title>(.*?)</title>", html, flags=re.S)
     title = re.sub(r"\s+", " ", title_m.group(1)).strip() if title_m else ""
