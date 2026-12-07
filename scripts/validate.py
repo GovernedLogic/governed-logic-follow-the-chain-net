@@ -28,11 +28,10 @@ REQUIRED_FILES = [
     "README.md",
     "scripts/validate.py",
     ".github/workflows/validate.yml",
-]
-
-FORBIDDEN_FILES = [
     ".github/workflows/pages.yml",
 ]
+
+FORBIDDEN_FILES: list[str] = []
 
 CANON_ORDER = [
     "Being",
@@ -185,7 +184,7 @@ def check_required_files() -> None:
     if present_forbidden:
         fail("forbidden file present: " + ", ".join(present_forbidden))
     else:
-        ok("no Actions Pages deploy workflow is present")
+        ok("no forbidden files are present")
 
 
 def check_cname() -> None:
