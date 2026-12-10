@@ -457,8 +457,6 @@ The referent must remain the referent.
 
 Custom instructions are an implementation, not the thing.
 
-Harriet is not Governed Logic. ChatGPT is not Governed Logic. Grok is not Governed Logic. Claude is not Governed Logic. Gemini is not Governed Logic.
-
 A model, interface, prompt, file, website, or language is an implementation surface or representation.
 
 Governed Logic is the reasoning architecture. Governed Intelligence is intelligence operating under it. This document is a portable representation intended to transmit enough of the architecture that another reasoning system can contend with it.

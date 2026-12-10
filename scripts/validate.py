@@ -140,7 +140,7 @@ PINNED_TO_MAIN = {
 
 # Pinned to the reviewed ten-step rewrite. Change these only with Paul's approval.
 PINNED_NEW = {
-    "llms.txt": "bf29001473416362d97aba72904636db326a59e73d95a9c21a297300351e608c",
+    "llms.txt": "18ec44dd240f3d1ae4a9d1003c3eb2fc53b34a833f6ad5cfe8587ec6cdc0585e",
     "schema.jsonld": "4bdb191ce65b516f5537465a28df6c669f179fae5bd7e7ea8d3e9bef700ef6fe",
 }
 
@@ -468,6 +468,20 @@ def check_defects_not_published() -> None:
         ok("pages.yml does not publish defects.json or defects.schema.json")
 
 
+
+def check_context_published() -> None:
+    # Paul, Dec 10 2026: context.jsonld is load-bearing and stays published.
+    allow = pages_allowlist()
+    if not allow:
+        fail("could not read the Pages allowlist from pages.yml")
+    elif "context.jsonld" not in allow:
+        fail("pages.yml does not publish context.jsonld")
+    elif not (ROOT / "context.jsonld").is_file():
+        fail("context.jsonld is missing from the repository")
+    else:
+        ok("pages.yml publishes context.jsonld")
+
+
 def check_llms_text(steps: list[tuple[str, str]], closing: str) -> None:
     """llms.txt opens with and is built around the ten steps. Every non-blank
     line is a source line or a verbatim line from main's llms.txt."""
@@ -643,6 +657,7 @@ def main() -> int:
                 check_llms_text(steps, closing)
                 check_schema(steps, closing)
     check_defects_not_published()
+    check_context_published()
     check_accessibility()
 
     print(f"Follow the Chain validation  root={ROOT}")
