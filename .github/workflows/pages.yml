@@ -54,10 +54,6 @@ jobs:
           # CNAME, and are not published.
           mkdir -p _site
           for f in \
-            404.html \
-            context.jsonld \
-            defects.json \
-            defects.schema.json \
             index.html \
             llms.txt \
             robots.txt \

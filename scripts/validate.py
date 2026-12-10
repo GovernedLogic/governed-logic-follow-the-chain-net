@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Read-only checks for the followthechain.net static site."""
+"""Read-only checks for the followthechain.net static site.
+
+Nine Steps build, Dec 10 2026. The site carries Paul's step text and only that.
+The source of truth is source/SPINE_AND_DEFINITIONS_FOR_APPROVAL.md. Every
+visible or machine-facing string on the site must equal text taken from that
+file, byte for byte, with the markdown markup removed.
+"""
 
 from __future__ import annotations
 
@@ -7,19 +13,18 @@ import json
 import re
 import sys
 import urllib.parse
-from html import unescape
+from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "source" / "SPINE_AND_DEFINITIONS_FOR_APPROVAL.md"
+BASE = "https://followthechain.net/"
 
 REQUIRED_FILES = [
     "robots.txt",
     "sitemap.xml",
     "llms.txt",
     "schema.jsonld",
-    "context.jsonld",
-    "defects.json",
-    "defects.schema.json",
     "index.html",
     "styles.css",
     "CNAME",
@@ -27,64 +32,10 @@ REQUIRED_FILES = [
     "404.html",
     "README.md",
     "scripts/validate.py",
+    "source/SPINE_AND_DEFINITIONS_FOR_APPROVAL.md",
     ".github/workflows/validate.yml",
     ".github/workflows/pages.yml",
 ]
-
-FORBIDDEN_FILES: list[str] = []
-
-CANON_ORDER = [
-    "Being",
-    "Identity",
-    "Meaning",
-    "Logic",
-    "Correspondence",
-    "Intelligibility",
-    "Time",
-    "Obligation",
-]
-
-ENTITY_NAMES = [
-    "being",
-    "identity",
-    "time",
-    "logic",
-    "intelligibility",
-    "meaning",
-    "obligation",
-    "correspondence",
-]
-
-ALLOWED_PREDICATES = {"grounds", "entails", "is-identical-to"}
-
-LOGOS_NAME = "Jesus Christ the Logos"
-COMMA_FORM = "Jesus Christ, the Logos"
-
-
-IDENTITY_CHAIN = {
-    ("Logos", "Ground"),
-    ("Jesus", "Logos"),
-    ("Jesus", "Ground"),
-}
-
-REQUIRED_DEFECT_IDS = [
-    "sycophancy",
-    "token-neighbor-confusion",
-    "convergence-as-truth",
-    "specification-then-name-hedging",
-    "unfalsifiable-absorption",
-    "no-referent-coin-flip",
-]
-
-BANNED_PHRASES = [
-    "Principle of Sufficient Grounding",
-    "six domains",
-    "Six domains",
-]
-# "Truth" as a domain name is checked separately.
-
-EM_DASH = "\u2014"
-EN_DASH = "\u2013"
 
 failures: list[str] = []
 passes: list[str] = []
@@ -102,36 +53,56 @@ def load_text(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def sentences(text: str) -> list[str]:
-    cleaned = re.sub(r"[ \t]+", " ", text)
-    parts = re.split(r"(?<=[.!?])\s+", cleaned.strip())
-    return [part.strip() for part in parts if part.strip()]
+def parse_source(text: str) -> tuple[list[tuple[str, str]], str]:
+    """Return ([(step name, definition), ...], closing paragraph).
+
+    Normalization: drop the title line, the "Not published" note and the
+    "Closing, as sent:" label. Remove the list number and the indent. Nothing
+    else is changed.
+    """
+    lines = text.split("\n")
+    steps: list[tuple[str, str]] = []
+    closing = ""
+    i = 0
+    while i < len(lines):
+        m = re.match(r"^(\d+)\. (\S.*)$", lines[i])
+        if m:
+            d = re.match(r"^   (\S.*)$", lines[i + 1]) if i + 1 < len(lines) else None
+            if not d:
+                raise ValueError(f"step {m.group(1)} has no indented definition line")
+            steps.append((m.group(2), d.group(1)))
+            i += 2
+            continue
+        if lines[i] == "Closing, as sent:":
+            closing = lines[i + 1]
+            i += 2
+            continue
+        i += 1
+    return steps, closing
 
 
-def copy_rule_issues(text: str) -> list[str]:
-    issues: list[str] = []
-    if EM_DASH in text:
-        issues.append("contains an em dash")
-    if EN_DASH in text:
-        issues.append("contains an en dash")
-    if ";" in text:
-        issues.append("contains a semicolon")
-    for sentence in sentences(text):
-        start = sentence.lstrip("\"'“”#*- ")
-        for banned in ("And ", "But ", "Before "):
-            if start.startswith(banned):
-                issues.append(f"sentence starts with {banned.strip()}: {start[:80]}")
-    for phrase in BANNED_PHRASES:
-        if phrase in text:
-            issues.append(f"contains banned phrase {phrase!r}")
-    # "Truth" as a domain name, not the ordinary word in other uses.
-    if re.search(r"\bdomain(?:s)?\b[^\n.]{0,40}\bTruth\b", text) or re.search(
-        r"\bTruth\b[^\n.]{0,40}\bas a domain\b", text
-    ):
-        issues.append("uses Truth as a domain name")
-    if re.search(r"(?m)^\s*\d+\.\s*Truth\s*$", text):
-        issues.append("lists Truth as a domain")
-    return issues
+def canonical_text(steps: list[tuple[str, str]], closing: str) -> str:
+    blocks = [f"{name}\n{definition}" for name, definition in steps]
+    blocks.append(closing)
+    return "\n\n".join(blocks) + "\n"
+
+
+def local_path_from_url(url: str):
+    value = url.strip()
+    if value.startswith("#") or value.startswith("mailto:") or value.startswith("tel:"):
+        return None
+    parsed = urllib.parse.urlparse(value)
+    if parsed.scheme in {"http", "https"}:
+        if parsed.netloc not in {"followthechain.net", "www.followthechain.net"}:
+            return False
+        path = parsed.path
+    elif parsed.scheme:
+        return False
+    else:
+        path = parsed.path
+    if not path or path == "/":
+        return ROOT / "index.html"
+    return ROOT / path.lstrip("/")
 
 
 def relative_luminance(hex_color: str) -> float:
@@ -147,44 +118,16 @@ def relative_luminance(hex_color: str) -> float:
 
 
 def contrast_ratio(front: str, back: str) -> float:
-    lum_a = relative_luminance(front)
-    lum_b = relative_luminance(back)
-    lighter, darker = max(lum_a, lum_b), min(lum_a, lum_b)
-    return (lighter + 0.05) / (darker + 0.05)
-
-
-def local_path_from_url(url: str) -> Path | None:
-    value = url.strip()
-    if value.startswith("#"):
-        return None
-    if value.startswith("mailto:") or value.startswith("tel:"):
-        return None
-    parsed = urllib.parse.urlparse(value)
-    if parsed.scheme in {"http", "https"}:
-        if parsed.netloc not in {"followthechain.net", "www.followthechain.net"}:
-            return False  # type: ignore[return-value]
-        path = parsed.path
-    elif parsed.scheme:
-        return False  # type: ignore[return-value]
-    else:
-        path = parsed.path
-    if not path or path == "/":
-        return ROOT / "index.html"
-    path = path.lstrip("/")
-    return ROOT / path
+    a, b = relative_luminance(front), relative_luminance(back)
+    return (max(a, b) + 0.05) / (min(a, b) + 0.05)
 
 
 def check_required_files() -> None:
-    missing = [name for name in REQUIRED_FILES if not (ROOT / name).is_file()]
+    missing = [n for n in REQUIRED_FILES if not (ROOT / n).is_file()]
     if missing:
         fail("missing required files: " + ", ".join(missing))
     else:
         ok(f"all {len(REQUIRED_FILES)} required files are present")
-    present_forbidden = [name for name in FORBIDDEN_FILES if (ROOT / name).exists()]
-    if present_forbidden:
-        fail("forbidden file present: " + ", ".join(present_forbidden))
-    else:
-        ok("no forbidden files are present")
 
 
 def check_cname() -> None:
@@ -196,293 +139,111 @@ def check_cname() -> None:
 
 
 def check_robots() -> None:
-    text = load_text(ROOT / "robots.txt")
-    lines = [line.rstrip("\n") for line in text.splitlines()]
-    if any(line.lower().startswith("disallow") for line in lines):
-        fail("robots.txt must not contain Disallow lines")
-    agents = [line for line in lines if line.lower().startswith("user-agent:")]
-    if not any(line.split(":", 1)[1].strip() == "*" for line in agents):
-        fail("robots.txt must allow all user agents with User-agent: *")
-    allows = [line for line in lines if line.lower().startswith("allow:")]
-    if not any(line.split(":", 1)[1].strip() == "/" for line in allows):
-        fail("robots.txt must contain Allow: /")
-    sitemaps = [line.split(":", 1)[1].strip() for line in lines if line.lower().startswith("sitemap:")]
-    if "https://followthechain.net/sitemap.xml" not in sitemaps:
-        fail("robots.txt must contain Sitemap: https://followthechain.net/sitemap.xml")
-    if not failures or not any(item.startswith("robots.txt") for item in failures[-6:]):
-        if "https://followthechain.net/sitemap.xml" in sitemaps and any(
-            line.split(":", 1)[1].strip() == "/" for line in allows
-        ):
-            ok("robots.txt allows all crawlers and declares the absolute sitemap URL")
+    lines = load_text(ROOT / "robots.txt").splitlines()
+    problems = []
+    if any(l.lower().startswith("disallow") for l in lines):
+        problems.append("must not contain Disallow lines")
+    if not any(l.lower().startswith("user-agent:") and l.split(":", 1)[1].strip() == "*" for l in lines):
+        problems.append("must allow all user agents")
+    if not any(l.lower().startswith("allow:") and l.split(":", 1)[1].strip() == "/" for l in lines):
+        problems.append("must contain Allow: /")
+    if BASE + "sitemap.xml" not in [l.split(":", 1)[1].strip() for l in lines if l.lower().startswith("sitemap:")]:
+        problems.append("must declare the absolute sitemap URL")
+    if problems:
+        fail("robots.txt " + "; ".join(problems))
+    else:
+        ok("robots.txt allows all crawlers and declares the absolute sitemap URL")
+
+
+def pages_allowlist() -> list[str]:
+    text = load_text(ROOT / ".github/workflows/pages.yml")
+    m = re.search(r"for f in \\\n(.*?)\n\s*do\n", text, flags=re.S)
+    if not m:
+        return []
+    return [part.strip(" \\") for part in m.group(1).splitlines() if part.strip(" \\")]
 
 
 def check_sitemap() -> None:
     import xml.etree.ElementTree as ET
 
-    path = ROOT / "sitemap.xml"
     try:
-        tree = ET.parse(path)
-        root = tree.getroot()
+        root = ET.parse(ROOT / "sitemap.xml").getroot()
     except ET.ParseError as exc:
         fail(f"sitemap.xml is not well-formed XML: {exc}")
         return
-    ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
-    locs = [el.text or "" for el in root.findall(".//sm:loc", ns)]
-    if not locs:
-        locs = [el.text or "" for el in root.iter() if el.tag.endswith("loc")]
+    locs = [el.text or "" for el in root.iter() if el.tag.endswith("loc")]
     if not locs:
         fail("sitemap.xml contains no loc entries")
         return
-    bad = [loc for loc in locs if not loc.startswith("https://followthechain.net/")]
+    bad = [l for l in locs if not l.startswith(BASE)]
     if bad:
-        fail("sitemap.xml has URLs outside https://followthechain.net/: " + ", ".join(bad))
+        fail("sitemap.xml has URLs outside " + BASE + ": " + ", ".join(bad))
     else:
-        ok(f"sitemap.xml is valid and all {len(locs)} URLs are under https://followthechain.net/")
+        ok(f"sitemap.xml is valid and all {len(locs)} URLs are under {BASE}")
+    allow = pages_allowlist()
     for loc in locs:
         local = local_path_from_url(loc)
-        if local is False:
-            fail(f"sitemap URL is external: {loc}")
-        elif local is not None and not local.is_file():
+        if local is False or (local is not None and not local.is_file()):
             fail(f"sitemap URL does not resolve in the repo: {loc}")
+        elif local is not None and local.name not in allow:
+            fail(f"sitemap URL is not in the Pages allowlist: {loc}")
 
 
-def check_llms_canon_facts(llms: str) -> None:
-    # Paul option A, Dec 6 2026: require the eight domains in canon order and
-    # that the ground is named Jesus Christ the Logos. Do not use isolated
-    # first-word order, because "Logic" occurs earlier in "Governed Logic".
-    # A listing in canon order (as on line 24 of the approved file) counts.
-    sep = r",\s*(?:and\s+)?"
-    listing = r"\b" + sep.join(re.escape(name) for name in CANON_ORDER) + r"\b"
-    if re.search(listing, llms) is None:
-        fail(
-            "llms.txt must name the eight domains in canonical order "
-            "(Being, Identity, Meaning, Logic, Correspondence, "
-            "Intelligibility, Time, Obligation)"
-        )
-    else:
-        ok("llms.txt names the eight domains in canonical order")
-    if "The ultimate ground is Jesus Christ the Logos." in llms or (
-        LOGOS_NAME in llms and re.search(r"\bground is Jesus Christ the Logos\b", llms)
-    ):
-        ok("llms.txt names the ground as Jesus Christ the Logos")
-    else:
-        fail("llms.txt must name the ground as Jesus Christ the Logos")
+class PageParser(HTMLParser):
+    """Collect every text node with its enclosing element path."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self.stack: list[str] = []
+        self.texts: list[tuple[tuple[str, ...], str]] = []
+        self.entities: list[str] = []
+        self.tags: list[tuple[str, dict]] = []
+
+    def handle_starttag(self, tag, attrs):
+        self.tags.append((tag, dict(attrs)))
+        if tag not in {"meta", "link", "br", "hr", "img", "input"}:
+            self.stack.append(tag)
+
+    def handle_endtag(self, tag):
+        if tag in self.stack:
+            while self.stack and self.stack.pop() != tag:
+                pass
+
+    def handle_data(self, data):
+        if data.strip():
+            self.texts.append((tuple(self.stack), data))
+
+    def handle_entityref(self, name):
+        self.entities.append("&" + name + ";")
+
+    def handle_charref(self, name):
+        self.entities.append("&#" + name + ";")
 
 
-def check_llms() -> None:
-    raw = (ROOT / "llms.txt").read_bytes()
-    try:
-        text = raw.decode("utf-8")
-    except UnicodeDecodeError as exc:
-        fail(f"llms.txt is not well-formed UTF-8: {exc}")
-        return
-    if not text.strip():
-        fail("llms.txt is empty")
-        return
-    ok("llms.txt is non-empty well-formed UTF-8")
-    # Paul option A, Dec 6 2026: do not apply page copy rules to llms.txt.
-    # Keep the Truth-as-domain and six-domains checks that already ran here
-    # through copy_rule_issues(). Do not add new copy rules.
-    six_domains = "six domains" in text or "Six domains" in text
-    truth_as_domain = bool(
-        re.search(r"\bdomain(?:s)?\b[^\n.]{0,40}\bTruth\b", text)
-        or re.search(r"\bTruth\b[^\n.]{0,40}\bas a domain\b", text)
-        or re.search(r"(?m)^\s*\d+\.\s*Truth\s*$", text)
-    )
-    if six_domains:
-        fail("llms.txt contains banned phrase 'six domains'")
-    if truth_as_domain:
-        fail("llms.txt names Truth as a domain")
-    if not six_domains and not truth_as_domain:
-        ok("llms.txt does not name Truth as a domain or say six domains")
+def parse_page() -> PageParser:
+    p = PageParser()
+    p.feed(load_text(ROOT / "index.html"))
+    return p
 
 
-def predicate_name(value: object) -> str:
-    if isinstance(value, dict):
-        value = value.get("@id") or value.get("name") or ""
-    text = str(value)
-    if text.startswith("http://") or text.startswith("https://") or ":" in text:
-        text = text.rsplit("#", 1)[-1].rsplit("/", 1)[-1].rsplit(":", 1)[-1]
-    text = text.replace("isIdenticalTo", "is-identical-to")
-    return text
-
-
-def node_name(value: object) -> str:
-    if isinstance(value, dict):
-        if "name" in value:
-            return str(value["name"])
-        ident = str(value.get("@id", ""))
-        return ident.rsplit("#", 1)[-1]
-    text = str(value)
-    if "#" in text and text.startswith("http"):
-        return text.rsplit("#", 1)[-1]
-    return text
-
-
-def check_schema() -> None:
-    path = ROOT / "schema.jsonld"
-    try:
-        data = json.loads(load_text(path))
-    except json.JSONDecodeError as exc:
-        fail(f"schema.jsonld is not valid JSON: {exc}")
-        return
-    ok("schema.jsonld parses as JSON")
-
-    try:
-        from pyld import jsonld
-    except ImportError:
-        fail("PyLD is not installed, so JSON-LD processing was skipped")
-        data_ok = data
-    else:
-
-        def loader(url: str, _options=None):
-            mapped = {
-                "https://followthechain.net/context.jsonld": ROOT / "context.jsonld",
-                "https://followthechain.net/schema.jsonld": ROOT / "schema.jsonld",
-            }
-            if url not in mapped:
-                raise jsonld.JsonLdError(
-                    f"refused non-local JSON-LD fetch: {url}",
-                    "jsonld.LoadError",
-                )
-            document = json.loads(mapped[url].read_text(encoding="utf-8"))
-            return {
-                "contextUrl": None,
-                "documentUrl": url,
-                "document": document,
-            }
-
-        try:
-            expanded = jsonld.expand(
-                data,
-                {"documentLoader": loader, "base": "https://followthechain.net/schema.jsonld"},
-            )
-            if not isinstance(expanded, list):
-                fail("JSON-LD expansion did not return a list")
-            else:
-                ok("schema.jsonld expands as JSON-LD with a local processor")
-        except Exception as exc:  # noqa: BLE001
-            fail(f"schema.jsonld failed JSON-LD processing: {exc}")
-
-    if not isinstance(data, list):
-        fail("schema.jsonld must be a JSON array of node objects")
-        return
-    if not data or any(not isinstance(item, dict) for item in data):
-        fail("schema.jsonld must be a non-empty array of objects")
-        return
-    ok(f"schema.jsonld is a JSON array of {len(data)} node objects")
-    missing_context = [
-        index for index, item in enumerate(data)
-        if "@context" not in item
-    ]
-    if missing_context:
-        fail(
-            "schema.jsonld array elements missing @context at indexes: "
-            + ", ".join(str(i) for i in missing_context)
-        )
-    else:
-        ok("each schema.jsonld array element carries an @context reference")
-
-
-    descriptors = [item for item in data if "chain_order" in item]
-    if len(descriptors) != 1:
-        fail("schema.jsonld must contain exactly one chain_order descriptor node")
-        return
-    descriptor = descriptors[0]
-    order = descriptor.get("chain_order")
-    if order != CANON_ORDER:
-        fail(f"chain_order must be the canon order {CANON_ORDER}, got {order}")
-    else:
-        ok("chain_order is the canon order")
-
-    entities = [
-        item for item in data
-        if item.get("name") in ENTITY_NAMES and "predicate" not in item
-    ]
-    names = {node_name(item) for item in entities}
-    missing = [name for name in ENTITY_NAMES if name not in names]
-    if missing:
-        fail("schema.jsonld is missing domain entities: " + ", ".join(missing))
-    else:
-        ok("schema.jsonld has the eight domain entities as array elements")
-
-    triples = [item for item in data if "predicate" in item]
-    if not triples:
-        fail("schema.jsonld must contain triple nodes as array elements")
-        return
-    ok(f"schema.jsonld contains {len(triples)} triple nodes as array elements")
-
-    identity_pairs = []
-    for index, triple in enumerate(triples):
-        pred = predicate_name(triple.get("predicate"))
-        if pred not in ALLOWED_PREDICATES:
-            fail(f"triple {index} uses a predicate outside the allowed set: {pred!r}")
-        if "subject" not in triple or "object" not in triple or "grounding_link" not in triple:
-            fail(f"triple {index} is missing subject, object, or grounding_link")
-        if pred == "is-identical-to":
-            identity_pairs.append(
-                (
-                    node_name(triple.get("subject")),
-                    node_name(triple.get("object")),
-                    triple.get("adjudication_status"),
-                )
-            )
-    found = {(subj, obj) for subj, obj, _status in identity_pairs}
-    if found != IDENTITY_CHAIN:
-        fail(
-            "identity chain must be exactly Logos=Ground, Jesus=Logos, Jesus=Ground, "
-            f"got {sorted(found)}"
-        )
-    else:
-        ok("identity chain is exactly Logos=Ground, Jesus=Logos, Jesus=Ground")
-    if identity_pairs and any(status != "closed" for _s, _o, status in identity_pairs):
-        fail("every identity-chain triple must have adjudication_status closed")
-    elif identity_pairs:
-        ok("identity chain adjudication_status is closed")
-
-
-def check_defects() -> None:
-    schema_path = ROOT / "defects.schema.json"
-    data_path = ROOT / "defects.json"
-    try:
-        schema = json.loads(load_text(schema_path))
-        data = json.loads(load_text(data_path))
-    except json.JSONDecodeError as exc:
-        fail(f"defects JSON is invalid: {exc}")
-        return
-    try:
-        from jsonschema import Draft202012Validator
-    except ImportError:
-        fail("jsonschema is not installed")
-        return
-    validator = Draft202012Validator(schema)
-    errors = sorted(validator.iter_errors(data), key=lambda item: list(item.path))
-    if errors:
-        fail("defects.json does not match defects.schema.json: " + errors[0].message)
-    else:
-        ok("defects.json validates against defects.schema.json")
-    ids = [item.get("id") for item in data.get("defects", [])]
-    missing = [item for item in REQUIRED_DEFECT_IDS if item not in ids]
-    if missing:
-        fail("defects.json is missing required ids: " + ", ".join(missing))
-    else:
-        ok(f"defects.json has the six required ids, {len(ids)} entries in all")
-    if data.get("status") != "DRAFT_PENDING_PAUL":
-        fail("defects.json status must be DRAFT_PENDING_PAUL")
-    for item in data.get("defects", []):
-        if item.get("status") != "DRAFT_PENDING_PAUL":
-            fail(f"defect {item.get('id')} is not marked DRAFT_PENDING_PAUL")
-
-
-def iter_html_links(html: str) -> list[str]:
-    return re.findall(r"""(?:href|src)\s*=\s*["']([^"']+)["']""", html, flags=re.I)
-
-
-def visible_text(html: str) -> str:
-    stripped = re.sub(r"(?is)<(script|style).*?>.*?</\1>", " ", html)
-    stripped = re.sub(r"(?s)<!--.*?-->", " ", stripped)
-    stripped = re.sub(r"<[^>]+>", " ", stripped)
-    return unescape(re.sub(r"\s+", " ", stripped)).strip()
+def page_text_blocks(p: PageParser) -> dict:
+    """Return the page's step names, definitions and closing, by structure."""
+    names, defs, others = [], [], []
+    closing = []
+    for path, data in p.texts:
+        if "script" in path or "style" in path:
+            continue
+        if path[-1:] == ("title",):
+            continue
+        if path[-2:] == ("li", "h2"):
+            names.append(data)
+        elif path[-2:] == ("li", "p"):
+            defs.append(data)
+        elif path[-2:] == ("main", "p"):
+            closing.append(data)
+        else:
+            others.append((path, data))
+    return {"names": names, "defs": defs, "closing": closing, "others": others}
 
 
 def check_html() -> None:
@@ -499,37 +260,7 @@ def check_html() -> None:
             fail(f"{name} is not well-formed: {parser.errors[0]}")
         else:
             ok(f"{name} is well-formed HTML")
-        if re.search(r"""https?://(?!followthechain\.net(?:/|"|'|$))""", raw):
-            # Permit the site's own absolute URLs, including in JSON-LD context.
-            # Flag other hosts.
-            hosts = re.findall(r"https?://([^/\"'\s]+)", raw)
-            external = [
-                host
-                for host in hosts
-                if host
-                not in {
-                    "followthechain.net",
-                    "www.followthechain.net",
-                    "schema.org",
-                    "www.w3.org",
-                    "json-schema.org",
-                }
-            ]
-            # schema.org and w3.org may appear as vocabulary prefixes in embedded JSON-LD,
-            # not as page requests. They must not appear in href or src.
-            href_hosts = []
-            for attr in iter_html_links(raw):
-                parsed = urllib.parse.urlparse(attr)
-                if parsed.scheme in {"http", "https"} and parsed.netloc not in {
-                    "followthechain.net",
-                    "www.followthechain.net",
-                }:
-                    href_hosts.append(attr)
-            if href_hosts:
-                fail(f"{name} has external requests: " + ", ".join(href_hosts))
-            elif name == "index.html":
-                ok("index.html has no external href or src requests")
-        for attr in iter_html_links(raw):
+        for attr in re.findall(r"""(?:href|src)\s*=\s*["']([^"']+)["']""", raw, flags=re.I):
             local = local_path_from_url(attr)
             if local is False:
                 fail(f"{name} links outside the site: {attr}")
@@ -537,50 +268,147 @@ def check_html() -> None:
                 fail(f"{name} has a broken internal link: {attr}")
     ok("internal links in HTML resolve in the repo")
 
-    index = load_text(ROOT / "index.html")
-    if 'rel="alternate"' not in index or 'href="/llms.txt"' not in index:
-        fail("index.html head must link to llms.txt")
-    if 'href="/schema.jsonld"' not in index or 'href="/defects.json"' not in index:
-        fail("index.html must link to schema.jsonld and defects.json")
-    if 'href="/sitemap.xml"' not in index or 'href="/robots.txt"' not in index:
-        fail("index.html head must link to sitemap.xml and robots.txt")
-    if 'href="/styles.css"' not in index:
-        fail("index.html must use the local stylesheet")
-    if "cdn" in index.lower() and "cdn" in " ".join(iter_html_links(index)).lower():
-        fail("index.html appears to use a CDN")
-    if "<script" in index.lower() and 'type="application/ld+json"' not in index:
-        fail("index.html has a script that is not JSON-LD")
-    # Inline JSON-LD must match schema.jsonld.
-    match = re.search(
-        r'<script type="application/ld\+json">\s*(.*?)\s*</script>',
-        index,
-        flags=re.S,
-    )
-    if not match:
-        fail("index.html must embed schema.jsonld inline in the head")
+
+def check_index(steps: list[tuple[str, str]], closing: str) -> None:
+    raw = load_text(ROOT / "index.html")
+    p = parse_page()
+    if p.entities:
+        fail("index.html uses character references: " + ", ".join(sorted(set(p.entities))))
     else:
-        try:
-            inline = json.loads(match.group(1))
-            on_disk = json.loads(load_text(ROOT / "schema.jsonld"))
-        except json.JSONDecodeError as exc:
-            fail(f"inline JSON-LD is invalid: {exc}")
+        ok("index.html uses no character references, so every character is literal")
+    blocks = page_text_blocks(p)
+    if blocks["others"]:
+        fail(f"index.html has text outside the step names, definitions and closing: {blocks['others'][:2]}")
+    else:
+        ok("index.html has no visible text outside the step names, definitions and closing")
+    if blocks["names"] != [n for n, _ in steps]:
+        fail("index.html step names (h2 in li) do not equal the source names in order")
+    else:
+        ok(f"index.html has {len(steps)} step names equal to the source, in order")
+    if blocks["defs"] != [d for _, d in steps]:
+        fail("index.html step definitions (p in li) do not equal the source definitions in order")
+    else:
+        ok("index.html step definitions equal the source definitions, byte for byte")
+    if blocks["closing"] != [closing]:
+        fail("index.html closing paragraph does not equal the source closing")
+    else:
+        ok("index.html closing paragraph equals the source closing, byte for byte")
+    # Structure: ol of li with ids, and markup-only links between steps.
+    lis = [attrs for tag, attrs in p.tags if tag == "li"]
+    if len(lis) != len(steps) or sum(1 for t, _ in p.tags if t == "ol") != 1:
+        fail("index.html must have exactly one ol with one li per step")
+    else:
+        bad = []
+        n = len(lis)
+        for i, attrs in enumerate(lis, start=1):
+            want = {"id": f"step-{i}", "data-step": str(i)}
+            if i > 1:
+                want["data-previous"] = f"#step-{i - 1}"
+            if i < n:
+                want["data-next"] = f"#step-{i + 1}"
+            if attrs != want:
+                bad.append((i, attrs))
+        if bad:
+            fail(f"index.html li ids and data links are wrong: {bad[:2]}")
         else:
-            if inline != on_disk:
-                fail("inline JSON-LD does not match schema.jsonld")
-            else:
-                ok("inline JSON-LD matches schema.jsonld")
-
-    visible = visible_text(index)
-    # Paul option A, Dec 6 2026: replace exact-chunk page/llms parity with a
-    # canon-facts check on llms.txt only. Page copy rules and page vs JSON-LD
-    # parity stay unchanged.
-    check_llms_canon_facts(load_text(ROOT / "llms.txt"))
-
-    issues = copy_rule_issues(visible)
-    if issues:
-        fail("index.html visible text fails copy rules: " + ", ".join(issues))
+            ok("index.html li elements carry step ids and data-previous and data-next links")
+    if "<a " in raw.lower():
+        fail("index.html must not contain anchors, because link labels would be prose")
+    title = [d for path, d in p.texts if path[-1:] == ("title",)]
+    allowed_titles = {n for n, _ in steps} | {closing.split(". ")[0] + "."}
+    if len(title) != 1 or title[0] not in allowed_titles:
+        fail(f"index.html title must be a string taken verbatim from the source: {title!r}")
     else:
-        ok("index.html visible text passes the copy rules")
+        ok(f"index.html title is verbatim source text: {title[0]!r}")
+    if any(t == "meta" and a.get("name") == "description" for t, a in p.tags):
+        fail("index.html must not carry a meta description until Paul approves one")
+    if not any(t == "link" and a.get("rel") == "canonical" and a.get("href") == BASE for t, a in p.tags):
+        fail("index.html is missing the canonical link to " + BASE)
+    else:
+        ok("index.html has a canonical link to " + BASE)
+    if any(t == "script" and a.get("type") != "application/ld+json" for t, a in p.tags):
+        fail("index.html has a script that is not JSON-LD")
+
+
+def jsonld_strings(obj, out: list[str], keys: list[str] | None = None) -> None:
+    """Collect every string value that is prose-bearing (name, description)."""
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k in {"name", "description"} and isinstance(v, str):
+                out.append(v)
+            else:
+                jsonld_strings(v, out)
+    elif isinstance(obj, list):
+        for v in obj:
+            jsonld_strings(v, out)
+
+
+def check_jsonld(steps: list[tuple[str, str]], closing: str) -> None:
+    raw = load_text(ROOT / "index.html")
+    m = re.search(r'<script type="application/ld\+json">\s*(.*?)\s*</script>', raw, flags=re.S)
+    if not m:
+        fail("index.html must embed schema.jsonld inline in the head")
+        return
+    try:
+        inline = json.loads(m.group(1))
+        disk = json.loads(load_text(ROOT / "schema.jsonld"))
+    except json.JSONDecodeError as exc:
+        fail(f"JSON-LD is invalid: {exc}")
+        return
+    if inline != disk:
+        fail("inline JSON-LD does not match schema.jsonld")
+    else:
+        ok("inline JSON-LD matches schema.jsonld")
+    try:
+        from pyld import jsonld
+
+        expanded = jsonld.expand(disk)
+        if not isinstance(expanded, list) or not expanded:
+            fail("schema.jsonld expansion returned nothing")
+        else:
+            ok("schema.jsonld expands as JSON-LD with a local processor")
+    except Exception as exc:  # noqa: BLE001
+        fail(f"schema.jsonld failed JSON-LD processing: {exc}")
+    # Exact text: names and descriptions must be the source text and nothing else.
+    items = disk.get("itemListElement", [])
+    if (
+        disk.get("@type") != "ItemList"
+        or disk.get("numberOfItems") != len(steps)
+        or len(items) != len(steps)
+    ):
+        fail("schema.jsonld must be an ItemList with one ListItem per step")
+        return
+    problems = []
+    for i, (item, (name, definition)) in enumerate(zip(items, steps), start=1):
+        if item.get("@type") != "ListItem" or item.get("position") != i:
+            problems.append(f"position {i}")
+        if item.get("name") != name or item.get("description") != definition:
+            problems.append(f"text {i}")
+        if item.get("@id") != f"{BASE}#step-{i}" or item.get("url") != f"{BASE}#step-{i}":
+            problems.append(f"id {i}")
+        if i < len(steps) and item.get("nextItem") != {"@id": f"{BASE}#step-{i + 1}"}:
+            problems.append(f"nextItem {i}")
+        if i > 1 and item.get("previousItem") != {"@id": f"{BASE}#step-{i - 1}"}:
+            problems.append(f"previousItem {i}")
+    if disk.get("description") != closing:
+        problems.append("closing description")
+    found: list[str] = []
+    jsonld_strings(disk, found)
+    expected = [s for pair in steps for s in pair] + [closing]
+    if sorted(found) != sorted(expected):
+        problems.append("prose-bearing strings differ from the source")
+    if problems:
+        fail("schema.jsonld does not match the source: " + ", ".join(problems))
+    else:
+        ok("schema.jsonld names and descriptions equal the source text exactly, with no other prose")
+
+
+def check_llms(canonical: str) -> None:
+    raw = (ROOT / "llms.txt").read_bytes()
+    if raw != canonical.encode("utf-8"):
+        fail("llms.txt must equal the normalized source text byte for byte")
+    else:
+        ok("llms.txt equals the normalized source text byte for byte")
 
 
 def check_accessibility() -> None:
@@ -588,116 +416,30 @@ def check_accessibility() -> None:
     css = load_text(ROOT / "styles.css")
     if 'lang="en"' not in html:
         fail("index.html must set lang")
-    if re.search(r"<title>\s*Jesus Christ the Logos\s*</title>", html) is None:
+    if not re.search(r"<title>\S.*?</title>", html):
         fail("index.html must have a title")
-    if html.count("<h1>") != 1:
-        fail("index.html must have exactly one h1")
     if "<main" not in html:
         fail("index.html must have a main landmark")
     if 'name="viewport"' not in html:
         fail("index.html must have a viewport meta")
-    headings = [int(level) for level in re.findall(r"<h([1-6])\b", html)]
-    for previous, current in zip(headings, headings[1:]):
-        if current > previous + 1:
-            fail(f"heading levels skip from h{previous} to h{current}")
-    if re.search(r"<img\b", html, flags=re.I) and not re.search(r"<img[^>]*\balt=", html, flags=re.I):
-        fail("index.html has an image without alt text")
-    link_labels = re.findall(r"<a\b[^>]*>(.*?)</a>", html, flags=re.S)
-    if any(not unescape(re.sub(r"<[^>]+>", "", label)).strip() for label in link_labels):
-        fail("index.html has a link with no text")
+    heads = [int(x) for x in re.findall(r"<h([1-6])\b", html)]
+    if not heads:
+        fail("index.html must have step headings")
     colors = dict(re.findall(r"--(bg|fg|muted|link):\s*(#[0-9a-fA-F]{3,8})", css))
-    required = {"bg", "fg", "muted", "link"}
-    if required <= colors.keys():
-        contrasts = {
-            "text": contrast_ratio(colors["fg"], colors["bg"]),
-            "muted": contrast_ratio(colors["muted"], colors["bg"]),
-            "link": contrast_ratio(colors["link"], colors["bg"]),
+    if {"bg", "fg", "muted", "link"} <= colors.keys():
+        low = {
+            n: f"{contrast_ratio(colors[n], colors['bg']):.2f}"
+            for n in ("fg", "muted", "link")
+            if contrast_ratio(colors[n], colors["bg"]) < 4.5
         }
-        low = {name: f"{value:.2f}" for name, value in contrasts.items() if value < 4.5}
         if low:
             fail(f"color contrast below 4.5:1: {low}")
         else:
-            ok(
-                "accessibility sanity: lang, title, h1, main, headings, link text, "
-                f"and contrast pass (text {contrasts['text']:.1f}:1)"
-            )
+            ok("accessibility sanity: lang, title, main, headings and contrast pass")
     else:
         fail("styles.css is missing expected color variables for a contrast check")
     if "outline:" not in css:
         fail("styles.css should provide a visible focus style")
-
-
-
-def check_naming_and_meta() -> None:
-    # Paul option A, Dec 6 2026: drop the llms.txt first-line naming rule.
-    # Leave every page naming rule untouched.
-    html = load_text(ROOT / "index.html")
-    title_m = re.search(r"<title>(.*?)</title>", html, flags=re.S)
-    title = re.sub(r"\s+", " ", title_m.group(1)).strip() if title_m else ""
-    if LOGOS_NAME not in title or COMMA_FORM in title:
-        fail(f"index.html title must name {LOGOS_NAME} with no comma: {title!r}")
-    else:
-        ok("index.html title names Jesus Christ the Logos")
-    thesis_m = re.search(
-        r'<p\b[^>]*class="[^"]*\bthesis\b[^"]*"[^>]*>(.*?)</p>',
-        html,
-        flags=re.S,
-    )
-    thesis = re.sub(r"<[^>]+>", " ", thesis_m.group(1) if thesis_m else "")
-    thesis = re.sub(r"\s+", " ", thesis).strip()
-    if LOGOS_NAME not in thesis or COMMA_FORM in thesis:
-        fail(f"index thesis must name {LOGOS_NAME} with no comma: {thesis!r}")
-    else:
-        ok("index thesis names Jesus Christ the Logos")
-    if not re.search(r'<link\b[^>]*rel=["\']canonical["\'][^>]*>', html, flags=re.I):
-        fail("index.html is missing a canonical link")
-    elif 'href="https://followthechain.net/"' not in html:
-        fail("index.html canonical link must be https://followthechain.net/")
-    else:
-        ok("index.html has a canonical link to https://followthechain.net/")
-    if not re.search(r'<meta\b[^>]*name=["\']description["\'][^>]*>', html, flags=re.I):
-        fail("index.html is missing a meta description")
-    else:
-        ok("index.html has a meta description")
-
-
-def check_claim_parity() -> None:
-    html = load_text(ROOT / "index.html")
-    visible = visible_text(html)
-    match = re.search(
-        r'<script type="application/ld\+json">\s*(.*?)\s*</script>',
-        html,
-        flags=re.S,
-    )
-    if not match:
-        fail("index.html has no inline JSON-LD to compare with visible text")
-        return
-    data = json.loads(match.group(1))
-    leftovers = []
-
-    def walk(obj: object) -> None:
-        if isinstance(obj, str):
-            text = obj.strip()
-            if len(text) < 8:
-                return
-            if text.startswith("http://") or text.startswith("https://"):
-                return
-            if text == "is-identical-to":
-                return
-            if text not in visible and text.lower() not in visible.lower():
-                leftovers.append(text)
-        elif isinstance(obj, list):
-            for item in obj:
-                walk(item)
-        elif isinstance(obj, dict):
-            for item in obj.values():
-                walk(item)
-
-    walk(data)
-    if leftovers:
-        fail("JSON-LD strings missing from visible text: " + ", ".join(leftovers))
-    else:
-        ok("JSON-LD claims of eight or more characters match visible text")
 
 
 def main() -> int:
@@ -705,12 +447,20 @@ def main() -> int:
     check_cname()
     check_robots()
     check_sitemap()
-    check_llms()
-    check_schema()
-    check_defects()
     check_html()
-    check_naming_and_meta()
-    check_claim_parity()
+    if SOURCE.is_file():
+        try:
+            steps, closing = parse_source(load_text(SOURCE))
+        except ValueError as exc:
+            fail(f"source file could not be parsed: {exc}")
+        else:
+            if len(steps) != 10 or not closing:
+                fail("source must hold ten numbered steps and a closing paragraph")
+            else:
+                ok("source holds ten numbered steps and a closing paragraph")
+                check_index(steps, closing)
+                check_jsonld(steps, closing)
+                check_llms(canonical_text(steps, closing))
     check_accessibility()
 
     print(f"Follow the Chain validation  root={ROOT}")
