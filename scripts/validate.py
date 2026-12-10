@@ -342,11 +342,11 @@ def check_index(steps: list[tuple[str, str]], closing: str) -> None:
         else:
             ok("index.html li elements carry step ids and data-previous and data-next links")
     before = len(failures)
-    for target in ("/llms.txt", "/schema.jsonld", "/defects.json", "/defects.schema.json", "/sitemap.xml", "/robots.txt", "/styles.css"):
+    for target in ("/llms.txt", "/schema.jsonld", "/sitemap.xml", "/robots.txt", "/styles.css"):
         if f'href="{target}"' not in raw:
             fail(f"index.html head must link to {target}")
     if len(failures) == before:
-        ok("index.html head links to llms.txt, schema.jsonld, defects.json, defects.schema.json, sitemap.xml, robots.txt and styles.css")
+        ok("index.html head links to llms.txt, schema.jsonld, sitemap.xml, robots.txt and styles.css")
     if "<a " in raw.lower():
         fail("index.html must not contain anchors, because link labels would be prose")
     title = [d for path, d in p.texts if path[-1:] == ("title",)]
@@ -435,6 +435,17 @@ def check_jsonld(steps: list[tuple[str, str]], closing: str) -> None:
         ok("inline JSON-LD names and descriptions equal the source text exactly, with no other prose")
 
 
+
+def check_no_defects_reference() -> None:
+    # Paul via Grace, Dec 10 2026: index.html must not link to or mention
+    # defects.json or defects.schema.json anywhere, inline JSON-LD included.
+    raw = (ROOT / "index.html").read_text(encoding="utf-8")
+    if "defects" in raw.lower():
+        fail("index.html references defects.json or defects.schema.json")
+    else:
+        ok("index.html has no reference to defects.json or defects.schema.json")
+
+
 def check_accessibility() -> None:
     html = load_text(ROOT / "index.html")
     css = load_text(ROOT / "styles.css")
@@ -485,6 +496,7 @@ def main() -> int:
                 ok("source holds ten numbered steps and a closing paragraph")
                 check_index(steps, closing)
                 check_jsonld(steps, closing)
+    check_no_defects_reference()
     check_accessibility()
 
     print(f"Follow the Chain validation  root={ROOT}")
