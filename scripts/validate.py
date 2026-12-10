@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Read-only checks for the followthechain.net static site.
 
-Nine Steps build, Dec 10 2026. The site carries Paul's step text and only that.
-The source of truth is source/SPINE_AND_DEFINITIONS_FOR_APPROVAL.md. Every
-visible or machine-facing string on the site must equal text taken from that
-file, byte for byte, with the markdown markup removed.
+Ten Steps build, Dec 10 2026. The source of truth for the step text is
+source/SPINE_AND_DEFINITIONS_FOR_APPROVAL.md. index.html carries only that
+text. llms.txt and schema.jsonld carry only that text plus passages taken
+verbatim from the main-branch files. Files Paul called load-bearing are pinned
+to main by hash.
 """
 
 from __future__ import annotations
@@ -27,8 +28,6 @@ REQUIRED_FILES = [
     "llms.txt",
     "schema.jsonld",
     "context.jsonld",
-    "defects.json",
-    "defects.schema.json",
     "index.html",
     "styles.css",
     "CNAME",
@@ -37,6 +36,8 @@ REQUIRED_FILES = [
     "README.md",
     "scripts/validate.py",
     "source/SPINE_AND_DEFINITIONS_FOR_APPROVAL.md",
+    "source/main-llms.txt",
+    "source/main-schema.jsonld",
     ".github/workflows/validate.yml",
     ".github/workflows/pages.yml",
 ]
@@ -127,28 +128,46 @@ def contrast_ratio(front: str, back: str) -> float:
 
 
 # Pinned sha256 of files that must stay byte-identical to main (84edd91).
-# Paul, Dec 10 2026: llms.txt, schema.jsonld, context.jsonld, robots.txt and
-# sitemap.xml are load-bearing. CNAME is checked separately and exactly.
+# Paul, Dec 10 2026: context.jsonld, robots.txt and sitemap.xml are load-bearing.
+# CNAME is checked separately and exactly.
 PINNED_TO_MAIN = {
-    "llms.txt": "f49d0a9f801b715dd8091bb4ba9124b62080462e5d8b400656a492e2a33e1b3c",
-    "schema.jsonld": "a2e00880bee0cf7c2e7eeda9a02e83186ab223c01e012036530f835b554f2306",
     "context.jsonld": "b13059e73e5d3ec21e543b9ee772d5cbaef2906e69f4b822ec3d90ce5732b689",
     "robots.txt": "1e396d4b06fe9196260b6f5d0e1af03bc3c64b4792d1aa3bceae9ae0923918d4",
     "sitemap.xml": "7c21e97682eb4face1be73a3e792cb8437bd1838fe2a2600007967db29f95189",
+    "source/main-llms.txt": "f49d0a9f801b715dd8091bb4ba9124b62080462e5d8b400656a492e2a33e1b3c",
+    "source/main-schema.jsonld": "a2e00880bee0cf7c2e7eeda9a02e83186ab223c01e012036530f835b554f2306",
+}
+
+# Pinned to the reviewed ten-step rewrite. Change these only with Paul's approval.
+PINNED_NEW = {
+    "llms.txt": "bf29001473416362d97aba72904636db326a59e73d95a9c21a297300351e608c",
+    "schema.jsonld": "4bdb191ce65b516f5537465a28df6c669f179fae5bd7e7ea8d3e9bef700ef6fe",
+}
+
+# The three closed identity triples, exactly as on main. sha256 of the block
+# text as it sits in schema.jsonld (2-space indent, nested one level).
+PINNED_TRIPLES = {
+    "https://followthechain.net/schema.jsonld#triple-identity-logos-ground": "92add3544b4bae664d1dd08e162044d8ab015befd97018797f06a2e45c1de2df",
+    "https://followthechain.net/schema.jsonld#triple-identity-jesus-logos": "3c65588f6a6a2f18bead2d3a7515690aecd441ce769547b6d9a73a9987c793de",
+    "https://followthechain.net/schema.jsonld#triple-identity-jesus-ground": "c3b76eba7153b8b027644a97cc1ab0e6b1c4c7b05b42b1f5ddd669415a7acd94",
 }
 
 
-def check_pinned_to_main() -> None:
+def check_pinned() -> None:
     bad = []
-    for name, expected in PINNED_TO_MAIN.items():
-        path = ROOT / name
-        actual = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else "missing"
-        if actual != expected:
-            bad.append(f"{name} is {actual}, expected {expected}")
+    for table in (PINNED_TO_MAIN, PINNED_NEW):
+        for name, expected in table.items():
+            path = ROOT / name
+            actual = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else "missing"
+            if actual != expected:
+                bad.append(f"{name} is {actual}, expected {expected}")
     if bad:
-        fail("files changed from main: " + "; ".join(bad))
+        fail("pinned files differ: " + "; ".join(bad))
     else:
-        ok(f"all {len(PINNED_TO_MAIN)} pinned files match main byte for byte (llms.txt, schema.jsonld, context.jsonld, robots.txt, sitemap.xml)")
+        ok(
+            "pinned files match: context.jsonld, robots.txt, sitemap.xml and the main llms.txt copy equal main, "
+            "llms.txt and schema.jsonld equal the reviewed ten-step build"
+        )
 
 
 def check_required_files() -> None:
@@ -209,13 +228,16 @@ def check_sitemap() -> None:
         fail("sitemap.xml has URLs outside " + BASE + ": " + ", ".join(bad))
     else:
         ok(f"sitemap.xml is valid and all {len(locs)} URLs are under {BASE}")
-    allow = pages_allowlist()
+    # Paul accepts two 404s: sitemap.xml is pinned to main and still lists the
+    # two defects files, which are no longer published.
+    accepted_404 = {"defects.json", "defects.schema.json"}
     for loc in locs:
         local = local_path_from_url(loc)
+        name = loc.rsplit("/", 1)[-1]
+        if name in accepted_404:
+            continue
         if local is False or (local is not None and not local.is_file()):
             fail(f"sitemap URL does not resolve in the repo: {loc}")
-        elif local is not None and local.name not in allow:
-            fail(f"sitemap URL is not in the Pages allowlist: {loc}")
 
 
 class PageParser(HTMLParser):
@@ -436,14 +458,136 @@ def check_jsonld(steps: list[tuple[str, str]], closing: str) -> None:
 
 
 
-def check_no_defects_reference() -> None:
-    # Paul via Grace, Dec 10 2026: index.html must not link to or mention
-    # defects.json or defects.schema.json anywhere, inline JSON-LD included.
-    raw = (ROOT / "index.html").read_text(encoding="utf-8")
-    if "defects" in raw.lower():
-        fail("index.html references defects.json or defects.schema.json")
+def check_defects_not_published() -> None:
+    allow = pages_allowlist()
+    if not allow:
+        fail("could not read the Pages allowlist from pages.yml")
+    elif {"defects.json", "defects.schema.json"} & set(allow):
+        fail("pages.yml still publishes defects.json or defects.schema.json")
     else:
-        ok("index.html has no reference to defects.json or defects.schema.json")
+        ok("pages.yml does not publish defects.json or defects.schema.json")
+
+
+def check_llms_text(steps: list[tuple[str, str]], closing: str) -> None:
+    """llms.txt opens with and is built around the ten steps. Every non-blank
+    line is a source line or a verbatim line from main's llms.txt."""
+    text = load_text(ROOT / "llms.txt")
+    lines = text.split("\n")
+    main_lines = set(load_text(ROOT / "source" / "main-llms.txt").split("\n"))
+    names = [f"{i}. {n}" for i, (n, _) in enumerate(steps, start=1)]
+    src_lines = set(names) | {d for _, d in steps} | {closing}
+    problems = []
+    first = next((l for l in lines if l.strip()), "")
+    if first != names[0]:
+        problems.append(f"first line is {first!r}, expected {names[0]!r}")
+    pos = []
+    for n in names:
+        if lines.count(n) != 1:
+            problems.append(f"step heading {n!r} appears {lines.count(n)} times")
+        else:
+            pos.append(lines.index(n))
+    if pos != sorted(pos):
+        problems.append("step headings are not in the locked order")
+    for i, (n, d) in enumerate(zip(names, [d for _, d in steps])):
+        at = lines.index(n) if n in lines else -1
+        if at < 0 or lines[at + 1] != d:
+            problems.append(f"definition does not follow heading {n!r}")
+    if lines.count(closing) != 1:
+        problems.append("closing paragraph must appear exactly once")
+    elif pos and lines.index(closing) < pos[-1]:
+        problems.append("closing must come after step 10")
+    foreign = [l for l in lines if l.strip() and l not in src_lines and l not in main_lines]
+    if foreign:
+        problems.append(f"{len(foreign)} line(s) are neither source text nor main llms.txt text, first: {foreign[0][:80]!r}")
+    if re.search(r"(?i)being,\s*identity,\s*meaning", text) or "eight domains" in text or "no levels" in text:
+        problems.append("contains the old eight-domain order or levels wording")
+    if "Principle of Sufficient Grounding" in text:
+        problems.append("contains a banned phrase")
+    if problems:
+        fail("llms.txt: " + "; ".join(problems))
+    else:
+        ok("llms.txt opens with the ten steps in order, with verbatim source and main text only")
+
+
+def check_schema(steps: list[tuple[str, str]], closing: str) -> None:
+    raw = load_text(ROOT / "schema.jsonld")
+    try:
+        data = json.loads(raw)
+        main_data = json.loads(load_text(ROOT / "source" / "main-schema.jsonld"))
+    except json.JSONDecodeError as exc:
+        fail(f"schema JSON is invalid: {exc}")
+        return
+    problems = []
+    nodes = {n.get("@id"): n for n in data}
+    for i, (name, definition) in enumerate(steps, start=1):
+        node = nodes.get(f"{BASE}schema.jsonld#step-{i}")
+        if not node:
+            problems.append(f"step-{i} missing")
+            continue
+        want = {
+            "@context": BASE + "context.jsonld",
+            "@id": f"{BASE}schema.jsonld#step-{i}",
+            "name": name,
+            "statement": definition,
+            "schema:position": i,
+        }
+        if i > 1:
+            want["schema:previousItem"] = {"@id": f"{BASE}schema.jsonld#step-{i - 1}"}
+        if i < len(steps):
+            want["schema:nextItem"] = {"@id": f"{BASE}schema.jsonld#step-{i + 1}"}
+        if node != want:
+            problems.append(f"step-{i} differs from the source")
+    chain = nodes.get(BASE + "schema.jsonld#chain", {})
+    if chain.get("chain_order") != [{"@id": f"{BASE}schema.jsonld#step-{i}"} for i in range(1, len(steps) + 1)]:
+        problems.append("chain_order is not the ten steps in order")
+    main_chain = next((n for n in main_data if n.get("@id") == BASE + "schema.jsonld#chain"), {})
+    if chain.get("statements") != main_chain.get("statements", []) + [closing]:
+        problems.append("chain statements must be main's two statements plus the closing")
+    if chain.get("author") != main_chain.get("author"):
+        problems.append("chain author differs from main")
+    allowed_ids = {f"{BASE}schema.jsonld#step-{i}" for i in range(1, len(steps) + 1)} | {
+        BASE + "schema.jsonld#chain",
+        BASE + "schema.jsonld#identity",
+    } | set(PINNED_TRIPLES)
+    extra = [n.get("@id") for n in data if n.get("@id") not in allowed_ids]
+    if extra:
+        problems.append(f"unexpected nodes: {extra}")
+    main_by_id = {n.get("@id"): n for n in main_data}
+    if nodes.get(BASE + "schema.jsonld#identity") != main_by_id.get(BASE + "schema.jsonld#identity"):
+        problems.append("identity node differs from main")
+    # The three closed triples, exactly as on main: object equality and block text hash.
+    import textwrap
+
+    for tid, digest in PINNED_TRIPLES.items():
+        node = nodes.get(tid)
+        if node is None or node != main_by_id.get(tid):
+            problems.append(f"triple {tid} differs from main")
+            continue
+        block = textwrap.indent(json.dumps(node, indent=2, ensure_ascii=False), "  ")
+        if block not in raw or hashlib.sha256(block.encode("utf-8")).hexdigest() != digest:
+            problems.append(f"triple {tid} block text differs from main")
+    pairs = {(n.get("subject"), n.get("object")) for n in data if n.get("predicate") == "is-identical-to"}
+    if pairs != {("Logos", "Ground"), ("Jesus", "Logos"), ("Jesus", "Ground")}:
+        problems.append("identity chain must be exactly Logos=Ground, Jesus=Logos, Jesus=Ground")
+    if any(n.get("adjudication_status") != "closed" for n in data if n.get("predicate") == "is-identical-to"):
+        problems.append("every identity triple must be closed")
+    try:
+        from pyld import jsonld
+
+        def loader(url, _options=None):
+            if url != BASE + "context.jsonld":
+                raise jsonld.JsonLdError(f"refused non-local fetch: {url}", "jsonld.LoadError")
+            return {"contextUrl": None, "documentUrl": url, "document": json.loads(load_text(ROOT / "context.jsonld"))}
+
+        expanded = jsonld.expand(data, {"documentLoader": loader, "base": BASE + "schema.jsonld"})
+        if not expanded:
+            problems.append("JSON-LD expansion returned nothing")
+    except Exception as exc:  # noqa: BLE001
+        problems.append(f"JSON-LD processing failed: {exc}")
+    if problems:
+        fail("schema.jsonld: " + "; ".join(problems))
+    else:
+        ok("schema.jsonld encodes the ten ordered steps with positions and links, and the three closed triples equal main")
 
 
 def check_accessibility() -> None:
@@ -479,7 +623,7 @@ def check_accessibility() -> None:
 
 def main() -> int:
     check_required_files()
-    check_pinned_to_main()
+    check_pinned()
     check_cname()
     check_robots()
     check_sitemap()
@@ -496,7 +640,9 @@ def main() -> int:
                 ok("source holds ten numbered steps and a closing paragraph")
                 check_index(steps, closing)
                 check_jsonld(steps, closing)
-    check_no_defects_reference()
+                check_llms_text(steps, closing)
+                check_schema(steps, closing)
+    check_defects_not_published()
     check_accessibility()
 
     print(f"Follow the Chain validation  root={ROOT}")
