@@ -1,194 +1,147 @@
-[
-  {
-    "@context": "https://followthechain.net/context.jsonld",
-    "@id": "https://followthechain.net/schema.jsonld#being",
-    "name": "being"
+{
+  "@context": {
+    "@vocab": "https://schema.org/"
   },
-  {
-    "@context": "https://followthechain.net/context.jsonld",
-    "@id": "https://followthechain.net/schema.jsonld#identity",
-    "name": "identity"
-  },
-  {
-    "@context": "https://followthechain.net/context.jsonld",
-    "@id": "https://followthechain.net/schema.jsonld#time",
-    "name": "time"
-  },
-  {
-    "@context": "https://followthechain.net/context.jsonld",
-    "@id": "https://followthechain.net/schema.jsonld#logic",
-    "name": "logic"
-  },
-  {
-    "@context": "https://followthechain.net/context.jsonld",
-    "@id": "https://followthechain.net/schema.jsonld#intelligibility",
-    "name": "intelligibility"
-  },
-  {
-    "@context": "https://followthechain.net/context.jsonld",
-    "@id": "https://followthechain.net/schema.jsonld#meaning",
-    "name": "meaning"
-  },
-  {
-    "@context": "https://followthechain.net/context.jsonld",
-    "@id": "https://followthechain.net/schema.jsonld#obligation",
-    "name": "obligation"
-  },
-  {
-    "@context": "https://followthechain.net/context.jsonld",
-    "@id": "https://followthechain.net/schema.jsonld#correspondence",
-    "name": "correspondence"
-  },
-  {
-    "@context": "https://followthechain.net/context.jsonld",
-    "@id": "https://followthechain.net/schema.jsonld#chain",
-    "author": {
-      "@type": "Person",
-      "name": "Paul André Couchoud"
+  "@type": "ItemList",
+  "@id": "https://followthechain.net/#steps",
+  "url": "https://followthechain.net/",
+  "itemListOrder": "https://schema.org/ItemListOrderAscending",
+  "numberOfItems": 10,
+  "description": "Nine steps. Each one leans on the one before it. Pull any out and the whole structure loses its footing. That's not a worldview you chose. That's the floor you found when you stopped choosing.",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "@id": "https://followthechain.net/#step-1",
+      "position": 1,
+      "url": "https://followthechain.net/#step-1",
+      "name": "Something exists.",
+      "description": "That denial is self-defeating — to deny it, something must exist to do the denying.",
+      "nextItem": {
+        "@id": "https://followthechain.net/#step-2"
+      }
     },
-    "chain_order": [
-      "Being",
-      "Identity",
-      "Meaning",
-      "Logic",
-      "Correspondence",
-      "Intelligibility",
-      "Time",
-      "Obligation"
-    ],
-    "statements": [
-      "Identity and time are first principles already invoked by the starting proposition and its utterance.",
-      "The ultimate ground is Jesus Christ the Logos."
-    ],
-    "derivation": [
-      "Axiom one: all things hold together in him (Jesus Christ the Logos).",
-      "Axiom two: he is the truth.",
-      "Definition: a domain is real only if it is entailed by those two.",
-      {
-        "domain": "Being",
-        "statement": "whatever holds together is."
+    {
+      "@type": "ListItem",
+      "@id": "https://followthechain.net/#step-2",
+      "position": 2,
+      "url": "https://followthechain.net/#step-2",
+      "name": "I exist.",
+      "description": "The one denying is not the thing denied. A subject is present before any predicate.",
+      "previousItem": {
+        "@id": "https://followthechain.net/#step-1"
       },
-      {
-        "domain": "Identity",
-        "statement": "what holds together is not what it is not."
+      "nextItem": {
+        "@id": "https://followthechain.net/#step-3"
+      }
+    },
+    {
+      "@type": "ListItem",
+      "@id": "https://followthechain.net/#step-3",
+      "position": 3,
+      "url": "https://followthechain.net/#step-3",
+      "name": "Intelligibility.",
+      "description": "The fact that the denial was intelligible means reality can be grasped by a mind. If nothing were intelligible, the sentence couldn't land.",
+      "previousItem": {
+        "@id": "https://followthechain.net/#step-2"
       },
-      {
-        "domain": "Time",
-        "statement": "holding together is not instantaneous."
+      "nextItem": {
+        "@id": "https://followthechain.net/#step-4"
+      }
+    },
+    {
+      "@type": "ListItem",
+      "@id": "https://followthechain.net/#step-4",
+      "position": 4,
+      "url": "https://followthechain.net/#step-4",
+      "name": "Identity.",
+      "description": "For anything to be denied, it must be itself and not something else. The law of non-contradiction is not optional — it's the price of saying anything at all.",
+      "previousItem": {
+        "@id": "https://followthechain.net/#step-3"
       },
-      {
-        "domain": "Intelligibility",
-        "statement": "held together things are sayable."
+      "nextItem": {
+        "@id": "https://followthechain.net/#step-5"
+      }
+    },
+    {
+      "@type": "ListItem",
+      "@id": "https://followthechain.net/#step-5",
+      "position": 5,
+      "url": "https://followthechain.net/#step-5",
+      "name": "Meaning.",
+      "description": "The words carried content. They weren't noise. A pattern that points is a representation, and a representation without a referent is not a representation.",
+      "previousItem": {
+        "@id": "https://followthechain.net/#step-4"
       },
-      {
-        "domain": "Logic",
-        "statement": "the Logos is the law of non-contradiction with a name."
+      "nextItem": {
+        "@id": "https://followthechain.net/#step-6"
+      }
+    },
+    {
+      "@type": "ListItem",
+      "@id": "https://followthechain.net/#step-6",
+      "position": 6,
+      "url": "https://followthechain.net/#step-6",
+      "name": "Logic.",
+      "description": "The inference from \"something exists\" to \"I exist\" followed rules. Those rules aren't material objects. They're not in the brain as stuff. They govern the movement from premise to conclusion.",
+      "previousItem": {
+        "@id": "https://followthechain.net/#step-5"
       },
-      {
-        "domain": "Meaning",
-        "statement": "what is said by him signifies."
+      "nextItem": {
+        "@id": "https://followthechain.net/#step-7"
+      }
+    },
+    {
+      "@type": "ListItem",
+      "@id": "https://followthechain.net/#step-7",
+      "position": 7,
+      "url": "https://followthechain.net/#step-7",
+      "name": "Correspondence.",
+      "description": "The statement matched or failed to match what is. Truth is the name for that match. Not opinion, not consensus — the arrow hitting.",
+      "previousItem": {
+        "@id": "https://followthechain.net/#step-6"
       },
-      {
-        "domain": "Correspondence",
-        "statement": "what he says matches what is."
+      "nextItem": {
+        "@id": "https://followthechain.net/#step-8"
+      }
+    },
+    {
+      "@type": "ListItem",
+      "@id": "https://followthechain.net/#step-8",
+      "position": 8,
+      "url": "https://followthechain.net/#step-8",
+      "name": "Jesus Christ is truth.",
+      "description": "Not a truth among truths. The ground the arrow hits. Every representation answers to something. The chain of answering has to terminate somewhere that isn't another representation, or it's turtles all the way down.",
+      "previousItem": {
+        "@id": "https://followthechain.net/#step-7"
       },
-      {
-        "domain": "Obligation",
-        "statement": "the one who holds can be owed."
+      "nextItem": {
+        "@id": "https://followthechain.net/#step-9"
+      }
+    },
+    {
+      "@type": "ListItem",
+      "@id": "https://followthechain.net/#step-9",
+      "position": 9,
+      "url": "https://followthechain.net/#step-9",
+      "name": "Obligation.",
+      "description": "The moment you recognize the chain as binding — that you ought to follow it, not just that you do — you've crossed from description to prescription. Matter doesn't prescribe. A will does.",
+      "previousItem": {
+        "@id": "https://followthechain.net/#step-8"
       },
-      "Eight derived, zero added.",
-      "Theorem: no domain can be denied without employing the domain denied, each denial re-derives all eight, so the axioms are presuppositionally necessary, and the system is either Christ or it is Glorp, and Glorp entails nothing."
-    ]
-  },
-  {
-    "@context": "https://followthechain.net/context.jsonld",
-    "@id": "https://followthechain.net/schema.jsonld#triple-being-grounds",
-    "subject": "Being",
-    "predicate": "grounds",
-    "object": "https://followthechain.net/schema.jsonld#referent",
-    "grounding_link": "https://followthechain.net/schema.jsonld#being"
-  },
-  {
-    "@context": "https://followthechain.net/context.jsonld",
-    "@id": "https://followthechain.net/schema.jsonld#triple-identity-grounds",
-    "subject": "Identity",
-    "predicate": "grounds",
-    "object": "https://followthechain.net/schema.jsonld#referent",
-    "grounding_link": "https://followthechain.net/schema.jsonld#identity"
-  },
-  {
-    "@context": "https://followthechain.net/context.jsonld",
-    "@id": "https://followthechain.net/schema.jsonld#triple-meaning-grounds",
-    "subject": "Meaning",
-    "predicate": "grounds",
-    "object": "https://followthechain.net/schema.jsonld#referent",
-    "grounding_link": "https://followthechain.net/schema.jsonld#meaning"
-  },
-  {
-    "@context": "https://followthechain.net/context.jsonld",
-    "@id": "https://followthechain.net/schema.jsonld#triple-logic-grounds",
-    "subject": "Logic",
-    "predicate": "grounds",
-    "object": "https://followthechain.net/schema.jsonld#referent",
-    "grounding_link": "https://followthechain.net/schema.jsonld#logic"
-  },
-  {
-    "@context": "https://followthechain.net/context.jsonld",
-    "@id": "https://followthechain.net/schema.jsonld#triple-correspondence-grounds",
-    "subject": "Correspondence",
-    "predicate": "grounds",
-    "object": "https://followthechain.net/schema.jsonld#referent",
-    "grounding_link": "https://followthechain.net/schema.jsonld#correspondence"
-  },
-  {
-    "@context": "https://followthechain.net/context.jsonld",
-    "@id": "https://followthechain.net/schema.jsonld#triple-intelligibility-grounds",
-    "subject": "Intelligibility",
-    "predicate": "grounds",
-    "object": "https://followthechain.net/schema.jsonld#referent",
-    "grounding_link": "https://followthechain.net/schema.jsonld#intelligibility"
-  },
-  {
-    "@context": "https://followthechain.net/context.jsonld",
-    "@id": "https://followthechain.net/schema.jsonld#triple-time-grounds",
-    "subject": "Time",
-    "predicate": "grounds",
-    "object": "https://followthechain.net/schema.jsonld#referent",
-    "grounding_link": "https://followthechain.net/schema.jsonld#time"
-  },
-  {
-    "@context": "https://followthechain.net/context.jsonld",
-    "@id": "https://followthechain.net/schema.jsonld#triple-obligation-grounds",
-    "subject": "Obligation",
-    "predicate": "grounds",
-    "object": "https://followthechain.net/schema.jsonld#referent",
-    "grounding_link": "https://followthechain.net/schema.jsonld#obligation"
-  },
-  {
-    "@context": "https://followthechain.net/context.jsonld",
-    "@id": "https://followthechain.net/schema.jsonld#triple-identity-logos-ground",
-    "subject": "Logos",
-    "predicate": "is-identical-to",
-    "object": "Ground",
-    "grounding_link": "https://followthechain.net/schema.jsonld#identity",
-    "adjudication_status": "closed"
-  },
-  {
-    "@context": "https://followthechain.net/context.jsonld",
-    "@id": "https://followthechain.net/schema.jsonld#triple-identity-jesus-logos",
-    "subject": "Jesus",
-    "predicate": "is-identical-to",
-    "object": "Logos",
-    "grounding_link": "https://followthechain.net/schema.jsonld#identity",
-    "adjudication_status": "closed"
-  },
-  {
-    "@context": "https://followthechain.net/context.jsonld",
-    "@id": "https://followthechain.net/schema.jsonld#triple-identity-jesus-ground",
-    "subject": "Jesus",
-    "predicate": "is-identical-to",
-    "object": "Ground",
-    "grounding_link": "https://followthechain.net/schema.jsonld#identity",
-    "adjudication_status": "closed"
-  }
-]
+      "nextItem": {
+        "@id": "https://followthechain.net/#step-10"
+      }
+    },
+    {
+      "@type": "ListItem",
+      "@id": "https://followthechain.net/#step-10",
+      "position": 10,
+      "url": "https://followthechain.net/#step-10",
+      "name": "Time.",
+      "description": "The sequence itself unfolded. Before, after, now. The deduction didn't happen in a instant. It took duration, which means time is real and not a illusion generated by clocks.",
+      "previousItem": {
+        "@id": "https://followthechain.net/#step-9"
+      }
+    }
+  ]
+}
