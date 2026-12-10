@@ -128,12 +128,11 @@ def contrast_ratio(front: str, back: str) -> float:
 
 
 # Pinned sha256 of files that must stay byte-identical to main (84edd91).
-# Paul, Dec 10 2026: context.jsonld, robots.txt and sitemap.xml are load-bearing.
+# Paul, Dec 10 2026: context.jsonld and robots.txt are load-bearing.
 # CNAME is checked separately and exactly.
 PINNED_TO_MAIN = {
     "context.jsonld": "b13059e73e5d3ec21e543b9ee772d5cbaef2906e69f4b822ec3d90ce5732b689",
     "robots.txt": "1e396d4b06fe9196260b6f5d0e1af03bc3c64b4792d1aa3bceae9ae0923918d4",
-    "sitemap.xml": "7c21e97682eb4face1be73a3e792cb8437bd1838fe2a2600007967db29f95189",
     "source/main-llms.txt": "f49d0a9f801b715dd8091bb4ba9124b62080462e5d8b400656a492e2a33e1b3c",
     "source/main-schema.jsonld": "a2e00880bee0cf7c2e7eeda9a02e83186ab223c01e012036530f835b554f2306",
 }
@@ -142,6 +141,9 @@ PINNED_TO_MAIN = {
 PINNED_NEW = {
     "llms.txt": "18ec44dd240f3d1ae4a9d1003c3eb2fc53b34a833f6ad5cfe8587ec6cdc0585e",
     "schema.jsonld": "4bdb191ce65b516f5537465a28df6c669f179fae5bd7e7ea8d3e9bef700ef6fe",
+    # sitemap.xml is main's file minus the two defects <url> entries (Paul, Dec 10 2:48 PM ET).
+    "sitemap.xml": "f59aff48edb9c97a31e3170143b080a732c0892270ad1fef51372d733ca5ab6d",
+    "source/SPINE_AND_DEFINITIONS_FOR_APPROVAL.md": "5b69765a1336fbb4f252608f3e9b0e360ca473ab2cd5b6ff575bc058b5ee0111",
 }
 
 # The three closed identity triples, exactly as on main. sha256 of the block
@@ -165,8 +167,8 @@ def check_pinned() -> None:
         fail("pinned files differ: " + "; ".join(bad))
     else:
         ok(
-            "pinned files match: context.jsonld, robots.txt, sitemap.xml and the main llms.txt copy equal main, "
-            "llms.txt and schema.jsonld equal the reviewed ten-step build"
+            "pinned files match: context.jsonld, robots.txt, the source spine is the reviewed file, the main reference copies equal main, "
+            "llms.txt, schema.jsonld and sitemap.xml equal the reviewed ten-step build"
         )
 
 
@@ -228,16 +230,20 @@ def check_sitemap() -> None:
         fail("sitemap.xml has URLs outside " + BASE + ": " + ", ".join(bad))
     else:
         ok(f"sitemap.xml is valid and all {len(locs)} URLs are under {BASE}")
-    # Paul accepts two 404s: sitemap.xml is pinned to main and still lists the
-    # two defects files, which are no longer published.
-    accepted_404 = {"defects.json", "defects.schema.json"}
+    # Paul, Dec 10 2:48 PM ET: the two defects <url> entries were removed from
+    # sitemap.xml. Fail if either defects URL is listed again.
+    listed_defects = [l for l in locs if l.rsplit("/", 1)[-1] in {"defects.json", "defects.schema.json"}]
+    if listed_defects or "defects" in load_text(ROOT / "sitemap.xml"):
+        fail("sitemap.xml lists a defects URL: " + ", ".join(listed_defects or ["defects"]))
+    else:
+        ok("sitemap.xml lists no defects URL")
+    before = len(failures)
     for loc in locs:
         local = local_path_from_url(loc)
-        name = loc.rsplit("/", 1)[-1]
-        if name in accepted_404:
-            continue
         if local is False or (local is not None and not local.is_file()):
             fail(f"sitemap URL does not resolve in the repo: {loc}")
+    if len(failures) == before:
+        ok("every sitemap URL resolves in the repo")
 
 
 class PageParser(HTMLParser):
@@ -604,6 +610,56 @@ def check_schema(steps: list[tuple[str, str]], closing: str) -> None:
         ok("schema.jsonld encodes the ten ordered steps with positions and links, and the three closed triples equal main")
 
 
+
+# Retired-term scan restored from main's scripts/validate.py (BANNED_PHRASES and
+# the Truth-as-a-domain patterns). Main's general copy rules (em dash, en dash,
+# semicolon, sentences starting with And, But or Before) are NOT restored here,
+# because Paul's verbatim text contains em dashes and must stay byte-exact.
+BANNED_PHRASES = [
+    "Principle of Sufficient Grounding",
+    "six domains",
+    "Six domains",
+]
+
+
+def retired_term_issues(text: str) -> list[str]:
+    issues: list[str] = []
+    for phrase in BANNED_PHRASES:
+        if phrase in text:
+            issues.append(f"contains banned phrase {phrase!r}")
+    if re.search(r"\bdomain(?:s)?\b[^\n.]{0,40}\bTruth\b", text) or re.search(
+        r"\bTruth\b[^\n.]{0,40}\bas a domain\b", text
+    ):
+        issues.append("uses Truth as a domain name")
+    if re.search(r"(?m)^\s*\d+\.\s*Truth\s*$", text):
+        issues.append("lists Truth as a domain")
+    return issues
+
+
+def check_retired_terms() -> None:
+    targets = {
+        "index.html": visible_text_for_scan(load_text(ROOT / "index.html")),
+        "llms.txt": load_text(ROOT / "llms.txt"),
+        "schema.jsonld": load_text(ROOT / "schema.jsonld"),
+    }
+    problems = []
+    for name, text in targets.items():
+        for issue in retired_term_issues(text):
+            problems.append(f"{name} {issue}")
+    if problems:
+        fail("retired-term scan: " + "; ".join(problems))
+    else:
+        ok("retired-term scan passes on index.html, llms.txt and schema.jsonld")
+
+
+def visible_text_for_scan(html: str) -> str:
+    from html import unescape
+
+    stripped = re.sub(r"(?is)<(script|style).*?>.*?</\1>", " ", html)
+    stripped = re.sub(r"(?s)<!--.*?-->", " ", stripped)
+    return unescape(re.sub(r"<[^>]+>", " ", stripped))
+
+
 def check_accessibility() -> None:
     html = load_text(ROOT / "index.html")
     css = load_text(ROOT / "styles.css")
@@ -658,6 +714,7 @@ def main() -> int:
                 check_schema(steps, closing)
     check_defects_not_published()
     check_context_published()
+    check_retired_terms()
     check_accessibility()
 
     print(f"Follow the Chain validation  root={ROOT}")
