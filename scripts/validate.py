@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+import hashlib
 import urllib.parse
 from html.parser import HTMLParser
 from pathlib import Path
@@ -25,6 +26,9 @@ REQUIRED_FILES = [
     "sitemap.xml",
     "llms.txt",
     "schema.jsonld",
+    "context.jsonld",
+    "defects.json",
+    "defects.schema.json",
     "index.html",
     "styles.css",
     "CNAME",
@@ -120,6 +124,31 @@ def relative_luminance(hex_color: str) -> float:
 def contrast_ratio(front: str, back: str) -> float:
     a, b = relative_luminance(front), relative_luminance(back)
     return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+
+
+# Pinned sha256 of files that must stay byte-identical to main (84edd91).
+# Paul, Dec 10 2026: llms.txt, schema.jsonld, context.jsonld, robots.txt and
+# sitemap.xml are load-bearing. CNAME is checked separately and exactly.
+PINNED_TO_MAIN = {
+    "llms.txt": "f49d0a9f801b715dd8091bb4ba9124b62080462e5d8b400656a492e2a33e1b3c",
+    "schema.jsonld": "a2e00880bee0cf7c2e7eeda9a02e83186ab223c01e012036530f835b554f2306",
+    "context.jsonld": "b13059e73e5d3ec21e543b9ee772d5cbaef2906e69f4b822ec3d90ce5732b689",
+    "robots.txt": "1e396d4b06fe9196260b6f5d0e1af03bc3c64b4792d1aa3bceae9ae0923918d4",
+    "sitemap.xml": "7c21e97682eb4face1be73a3e792cb8437bd1838fe2a2600007967db29f95189",
+}
+
+
+def check_pinned_to_main() -> None:
+    bad = []
+    for name, expected in PINNED_TO_MAIN.items():
+        path = ROOT / name
+        actual = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else "missing"
+        if actual != expected:
+            bad.append(f"{name} is {actual}, expected {expected}")
+    if bad:
+        fail("files changed from main: " + "; ".join(bad))
+    else:
+        ok(f"all {len(PINNED_TO_MAIN)} pinned files match main byte for byte (llms.txt, schema.jsonld, context.jsonld, robots.txt, sitemap.xml)")
 
 
 def check_required_files() -> None:
@@ -312,6 +341,12 @@ def check_index(steps: list[tuple[str, str]], closing: str) -> None:
             fail(f"index.html li ids and data links are wrong: {bad[:2]}")
         else:
             ok("index.html li elements carry step ids and data-previous and data-next links")
+    before = len(failures)
+    for target in ("/llms.txt", "/schema.jsonld", "/defects.json", "/defects.schema.json", "/sitemap.xml", "/robots.txt", "/styles.css"):
+        if f'href="{target}"' not in raw:
+            fail(f"index.html head must link to {target}")
+    if len(failures) == before:
+        ok("index.html head links to llms.txt, schema.jsonld, defects.json, defects.schema.json, sitemap.xml, robots.txt and styles.css")
     if "<a " in raw.lower():
         fail("index.html must not contain anchors, because link labels would be prose")
     title = [d for path, d in p.texts if path[-1:] == ("title",)]
@@ -344,39 +379,36 @@ def jsonld_strings(obj, out: list[str], keys: list[str] | None = None) -> None:
 
 
 def check_jsonld(steps: list[tuple[str, str]], closing: str) -> None:
+    """Check the JSON-LD embedded in index.html. schema.jsonld on disk is a
+    separate load-bearing file pinned to main and is not compared here."""
     raw = load_text(ROOT / "index.html")
-    m = re.search(r'<script type="application/ld\+json">\s*(.*?)\s*</script>', raw, flags=re.S)
-    if not m:
-        fail("index.html must embed schema.jsonld inline in the head")
+    blocks = re.findall(r'<script type="application/ld\+json">\s*(.*?)\s*</script>', raw, flags=re.S)
+    if len(blocks) != 1:
+        fail(f"index.html must embed exactly one JSON-LD script, found {len(blocks)}")
         return
     try:
-        inline = json.loads(m.group(1))
-        disk = json.loads(load_text(ROOT / "schema.jsonld"))
+        data = json.loads(blocks[0])
     except json.JSONDecodeError as exc:
-        fail(f"JSON-LD is invalid: {exc}")
+        fail(f"inline JSON-LD is invalid: {exc}")
         return
-    if inline != disk:
-        fail("inline JSON-LD does not match schema.jsonld")
-    else:
-        ok("inline JSON-LD matches schema.jsonld")
     try:
         from pyld import jsonld
 
-        expanded = jsonld.expand(disk)
+        expanded = jsonld.expand(data)
         if not isinstance(expanded, list) or not expanded:
-            fail("schema.jsonld expansion returned nothing")
+            fail("inline JSON-LD expansion returned nothing")
         else:
-            ok("schema.jsonld expands as JSON-LD with a local processor")
+            ok("inline JSON-LD in index.html expands as JSON-LD with a local processor")
     except Exception as exc:  # noqa: BLE001
-        fail(f"schema.jsonld failed JSON-LD processing: {exc}")
+        fail(f"inline JSON-LD failed JSON-LD processing: {exc}")
     # Exact text: names and descriptions must be the source text and nothing else.
-    items = disk.get("itemListElement", [])
+    items = data.get("itemListElement", [])
     if (
-        disk.get("@type") != "ItemList"
-        or disk.get("numberOfItems") != len(steps)
+        data.get("@type") != "ItemList"
+        or data.get("numberOfItems") != len(steps)
         or len(items) != len(steps)
     ):
-        fail("schema.jsonld must be an ItemList with one ListItem per step")
+        fail("inline JSON-LD must be an ItemList with one ListItem per step")
         return
     problems = []
     for i, (item, (name, definition)) in enumerate(zip(items, steps), start=1):
@@ -390,25 +422,17 @@ def check_jsonld(steps: list[tuple[str, str]], closing: str) -> None:
             problems.append(f"nextItem {i}")
         if i > 1 and item.get("previousItem") != {"@id": f"{BASE}#step-{i - 1}"}:
             problems.append(f"previousItem {i}")
-    if disk.get("description") != closing:
+    if data.get("description") != closing:
         problems.append("closing description")
     found: list[str] = []
-    jsonld_strings(disk, found)
+    jsonld_strings(data, found)
     expected = [s for pair in steps for s in pair] + [closing]
     if sorted(found) != sorted(expected):
         problems.append("prose-bearing strings differ from the source")
     if problems:
-        fail("schema.jsonld does not match the source: " + ", ".join(problems))
+        fail("inline JSON-LD does not match the source: " + ", ".join(problems))
     else:
-        ok("schema.jsonld names and descriptions equal the source text exactly, with no other prose")
-
-
-def check_llms(canonical: str) -> None:
-    raw = (ROOT / "llms.txt").read_bytes()
-    if raw != canonical.encode("utf-8"):
-        fail("llms.txt must equal the normalized source text byte for byte")
-    else:
-        ok("llms.txt equals the normalized source text byte for byte")
+        ok("inline JSON-LD names and descriptions equal the source text exactly, with no other prose")
 
 
 def check_accessibility() -> None:
@@ -444,6 +468,7 @@ def check_accessibility() -> None:
 
 def main() -> int:
     check_required_files()
+    check_pinned_to_main()
     check_cname()
     check_robots()
     check_sitemap()
@@ -460,7 +485,6 @@ def main() -> int:
                 ok("source holds ten numbered steps and a closing paragraph")
                 check_index(steps, closing)
                 check_jsonld(steps, closing)
-                check_llms(canonical_text(steps, closing))
     check_accessibility()
 
     print(f"Follow the Chain validation  root={ROOT}")
